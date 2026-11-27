@@ -920,10 +920,74 @@ function syncPendingPostByStream(note: misskey.entities.Note): void {
 }
 //#endregion
 
+//#region 添付の並び順
+/**
+ * 次に開始するアップロードに振る通し番号。
+ *
+ * @remarks
+ * NOTE: 並列アップロードは完了順がばらばらになるため、開始時に番号を予約し、
+ * 完了時にその番号の位置へ差し込むことで「開始した順」に並べる。
+ * @internal
+ */
+let nextUploadSeq = 0;
+
+/**
+ * 添付ファイル ID → 開始時に予約した通し番号。
+ *
+ * @remarks
+ * NOTE: 表示に関わらない補助情報なのでリアクティブにしない。
+ * 番号を持たない添付（下書きや初期値から来たもの）は、どの番号よりも前に始まったものとして扱う。
+ * @internal
+ */
+const uploadSeqByFileId = new Map<string, number>();
+
+/**
+ * 完了したアップロードの結果を、開始順を保つ位置へ差し込む。
+ *
+ * @remarks
+ * 自分より後に開始して先に完了した添付があれば、その手前に入れる。
+ * 無ければ末尾に追加する（＝従来の挙動）。
+ * NOTE: ユーザーが並べ替えた後でも、「自分より後に始まった最初の添付」の手前に入るだけなので
+ * 並べ替えた結果を大きく崩さない。
+ *
+ * @param newFiles - 差し込むファイル（同じアップロードで得た順のまま）
+ * @param seq - そのアップロードの開始時に予約した通し番号
+ * @internal
+ */
+function insertFilesInStartOrder(
+	newFiles: misskey.entities.DriveFile[],
+	seq: number,
+): void {
+	for (const file of newFiles) uploadSeqByFileId.set(file.id, seq);
+
+	const index = files.findIndex(
+		(f) => (uploadSeqByFileId.get(f.id) ?? -1) > seq,
+	);
+	if (index === -1) {
+		files.push(...newFiles);
+	} else {
+		files.splice(index, 0, ...newFiles);
+	}
+}
+//#endregion
+
+/**
+ * アップロード処理を投稿待機の対象として登録し、完了したら添付に加える。
+ *
+ * @remarks
+ * 添付は完了順ではなく、この関数を呼んだ順（＝アップロードを開始した順）に並ぶ。
+ * 詳しくは {@link insertFilesInStartOrder} を参照。
+ *
+ * @param promiseFactory - アップロードを開始し、結果のファイルを返す関数
+ * @returns 添付への追加まで終わったら解決する Promise。失敗時は reject する
+ * @internal
+ */
 function enqueueUpload(
         promiseFactory: () => Promise<misskey.entities.DriveFile[] | misskey.entities.DriveFile>,
 ): Promise<void> {
         fileError = false;
+        // 開始した時点で順番を予約する
+        const seq = nextUploadSeq++;
 
         let basePromise: Promise<misskey.entities.DriveFile[] | misskey.entities.DriveFile>;
         try {
@@ -936,9 +1000,7 @@ function enqueueUpload(
         const trackedPromise = basePromise
                 .then((result) => (Array.isArray(result) ? result : [result]))
                 .then((result) => {
-                        for (const file of result) {
-                                files.push(file);
-                        }
+                        insertFilesInStartOrder(result, seq);
                 })
                 .catch((err) => {
                         fileError = true;
@@ -1983,6 +2045,9 @@ function replaceFile(payload: {
 
 	const trackedPromise = payload.promise
 		.then((newFile) => {
+			// 差し替え後も元の添付と同じ開始順として扱う
+			const seq = uploadSeqByFileId.get(payload.oldId);
+			if (seq !== undefined) uploadSeqByFileId.set(newFile.id, seq);
 			files = files.map((f) => (f.id === payload.oldId ? newFile : f));
 		})
 		.catch((err) => {

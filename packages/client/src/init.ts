@@ -1295,19 +1295,16 @@ const autoSaveConfig = async () => {
 
 				if (latestAutoBackup) {
 					const [key] = latestAutoBackup;
-					const { canceled } = await yesno({
-						type: "question",
-						text: i18n.ts.restoreSettingsConfirm,
+					// CHANGED: 以前は断ると autoSaveBackup（端末共通の設定）を false にしていたため、
+					// このブラウザの全アカウントの自動保存が止まっていた。
+					// いまは適用してもしなくても「このアカウントは確認済み」と記録するだけにする。
+					// NB: applyProfile は最後にリロードするので、記録はその前に済ませておく
+					await set("lastBackup", {
+						...lastBackupData,
+						[$i.id]: Date.now(),
 					});
-					if (!canceled) {
-						applyProfile(key);
-						await set("lastBackup", {
-							...lastBackupData,
-							[$i.id]: Date.now(),
-						});
-					} else {
-						defaultStore.set("autoSaveBackup", false);
-					}
+					// 範囲の選択画面の中で「自動保存が見つかりました」と伝える（やめるもその画面でできる）
+					await applyProfile(key, { intro: i18n.ts.restoreSettingsConfirm });
 				} else {
 					if (
 						$i?.createdAt &&

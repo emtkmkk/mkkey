@@ -1658,6 +1658,11 @@ _preferencesBackups:
   updatedAt: "Updated at: {date} {time}"
   cannotLoad: "Loading failed"
   invalidFile: "Invalid file format"
+  applyRangeTitle: "Apply backup \"{name}\""
+  applyRangeDescription: "This backup was saved at {date}. How much do you want to apply?\nDevice-wide settings are shared by every account in this browser."
+  applyRangeAccount: "Only this account's settings (menu, widgets, timelines, post buttons, etc.)"
+  applyRangeAll: "Everything, including device-wide settings (also affects other accounts)"
+  applyRangeRecommended: " (recommended)"
 _registry:
   scope: "Scope"
   key: "Key"

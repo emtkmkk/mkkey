@@ -1,3 +1,19 @@
+/**
+ * @packageDocumentation
+ *
+ * 設定のバックアップ（プロファイル）の保存・自動保存・適用
+ *
+ * @remarks
+ * バックアップはサーバーのレジストリ（スコープ `clientPreferencesProfiles`）に、アカウントごとに保存する。
+ * 中身は主に「端末の設定」で、保存先は次の 2 種類に分かれる。
+ * - 端末共通（`device`・`ColdDeviceStorage`・localStorage のフォントサイズや壁紙）: このブラウザの全アカウントで共通
+ * - この端末の、このアカウント専用（`deviceAccount`）: アカウント ID ごとに分かれている
+ *
+ * NB: 端末共通の設定はアカウントで分かれていないので、適用すると別のアカウントの見た目も変わる。
+ * そのため適用時に範囲を選んでもらう（{@link applyProfile}）。
+ *
+ * @internal
+ */
 
 import { v4 as uuid } from "uuid";
 import * as os from "@/os";
@@ -5,6 +21,8 @@ import { ColdDeviceStorage, defaultStore } from "@/store";
 import { unisonReload } from "@/scripts/unison-reload";
 import { i18n } from "@/i18n";
 import { version, host } from "@/config";
+import { $i, getAccounts } from "@/account";
+import { get } from "@/scripts/idb-proxy";
 const { t, ts } = i18n;
 
 type Profile = {
@@ -189,45 +207,173 @@ export function getSettings(deviceOnly): Profile["settings"] {
 	};
 }
 
-export async function applyProfile(id: string): Promise<void> {
-	const profiles = (await os.api("i/registry/get-all", { scope })) || {}
+/**
+ * バックアップを適用する範囲
+ *
+ * @remarks
+ * - `"account"`: この端末の、いまのアカウント専用の設定（`deviceAccount`）だけを戻す。
+ *   ほかのアカウントには影響しない。
+ * - `"all"`: 上に加えて、端末共通の設定（`device`・`ColdDeviceStorage`・フォントサイズ・壁紙）も戻す。
+ *   端末共通の設定はアカウントで分かれていないため、このブラウザのすべてのアカウントに反映される。
+ *
+ * NB: アカウント単位の設定（`account`）はサーバーにあり、範囲とは別に「読み込むか」を尋ねる。
+ *
+ * @internal
+ */
+export type ApplyRange = "account" | "all";
 
-	if (!profiles) return;
+/**
+ * このブラウザで、いまのアカウント以外のアカウントが使われたことがあるか
+ *
+ * @remarks
+ * 次のどちらかに、いまのアカウント以外の ID があれば「使われたことがある」とみなす。
+ * - アカウント切り替え用に登録されたアカウントの一覧（{@link getAccounts}）
+ * - 自動保存の記録（IndexedDB の `lastBackup`、アカウント ID → 時刻）。一覧から外したアカウントの分も残っている
+ *
+ * ほかのアカウントがある端末では、端末共通の設定を上書きするとそのアカウントの見た目も変わるため、
+ * 適用範囲のおすすめを「このアカウントだけ」にする。
+ *
+ * @returns ほかのアカウントの記録があれば true
+ * @internal
+ */
+export async function isDeviceSharedWithOtherAccounts(): Promise<boolean> {
+	const isOther = (id: unknown) => typeof id === "string" && id !== $i?.id;
 
-	const profile = profiles[id];
+	const accounts = await getAccounts();
+	if (accounts.some((account) => isOther(account.id))) return true;
 
-	const { canceled: cancel1 } = await os.confirm({
-		type: "warning",
-		title: ts._preferencesBackups.apply,
-		text: t("_preferencesBackups.applyConfirm", { name: profile.name }),
-	});
-	if (cancel1) return;
+	const lastBackupData = await get("lastBackup");
+	if (lastBackupData == null || typeof lastBackupData !== "object") return false;
+	return Object.keys(lastBackupData).some(isOther);
+}
 
-	// TODO: バージョン or ホストが違ったらさらに警告を表示
+/**
+ * サーバーに保存した設定のバックアップを、この端末に適用する
+ *
+ * @remarks
+ * 最初に適用範囲（{@link ApplyRange}）を選んでもらう。選択肢の先頭と初期値はおすすめのほうにする。
+ * - ほかのアカウントが使ったことのある端末: 「このアカウントの設定だけ」
+ * - それ以外: 「端末共通の設定も含めてすべて」
+ *
+ * バックアップにアカウント単位の設定が入っているときは、範囲とは別に読み込むかを尋ねる。
+ *
+ * CHANGED: 以前は範囲を選べず、端末共通の設定を常に上書きしていた。
+ * そのため、アカウントを切り替えて別アカウントのバックアップを適用すると、
+ * 元のアカウントの端末設定まで置き換わっていた（2026-11-27 の @emtk / @info の件）。
+ *
+ * CHANGED: 「アカウント依存設定を読み込みますか？」の判定が逆になっていた
+ * （「はい」で読まず「いいえ」で読む）のを直し、質問を書き込みの前にまとめて出すようにした。
+ *
+ * NB: 最後の「リロードしますか？」で「いいえ」を選んでも、設定はすでに書き換わっている。
+ *
+ * @param id - レジストリ `clientPreferencesProfiles` 上のバックアップのキー
+ * @param options - 呼び出し元ごとの調整
+ * @param options.intro - 範囲を選ぶ画面の先頭に出す文（初回ログイン時の「自動保存が見つかりました」など）
+ * @returns 適用したら true、途中でやめたら false
+ * @public
+ */
+export async function applyProfile(
+	id: string,
+	options: { intro?: string } = {},
+): Promise<boolean> {
+	const profiles = (await os.api("i/registry/get-all", { scope })) || {};
+
+	const profile = profiles[id] as Profile | undefined;
+	if (!profile) return false;
 
 	const settings = profile.settings;
 
-	let accountLoad = false
-	let accountQuestion = false;
+	// 適用範囲を選んでもらう。ほかのアカウントがいる端末では、影響の小さいほうをおすすめにする
+	const recommended: ApplyRange = (await isDeviceSharedWithOtherAccounts())
+		? "account"
+		: "all";
+	const rangeItems: { value: ApplyRange; text: string }[] = [
+		{
+			value: "account",
+			text: ts._preferencesBackups.applyRangeAccount,
+		},
+		{
+			value: "all",
+			text: ts._preferencesBackups.applyRangeAll,
+		},
+	];
+	if (recommended === "all") rangeItems.reverse();
+	rangeItems[0].text += ts._preferencesBackups.applyRangeRecommended;
+
+	const savedAt = new Date(profile.updatedAt ?? profile.createdAt);
+	const savedAtText = Number.isNaN(savedAt.getTime())
+		? "?"
+		: savedAt.toLocaleString();
+	const description = t("_preferencesBackups.applyRangeDescription", {
+		date: savedAtText,
+	});
+
+	const { canceled: rangeCanceled, result: range } = await os.select<ApplyRange>({
+		title: t("_preferencesBackups.applyRangeTitle", { name: profile.name }),
+		text: options.intro ? `${options.intro}\n\n${description}` : description,
+		items: rangeItems,
+		default: recommended,
+	});
+	if (rangeCanceled) return false;
+
+	const applyDeviceShared = range === "all";
+
+	// アカウント単位の設定が入っているバックアップだけ、読み込むかを先に尋ねる
+	const hasAccountSettings = (
+		Object.keys(defaultStore.def) as (keyof typeof defaultStore.def)[]
+	).some(
+		(key) =>
+			settings.hot[key] !== undefined &&
+			defaultStore.def?.[key]?.where === "account",
+	);
+	let accountLoad = false;
+	if (hasAccountSettings) {
+		const { canceled: accountCanceled } = await os.yesno({
+			type: "question",
+			text: ts.loadAccountSettingsConfirm,
+		});
+		accountLoad = !accountCanceled;
+	}
 
 	// defaultStore
 	for (const key of Object.keys(defaultStore.def) as (keyof typeof defaultStore.def)[]) {
-		if (!accountQuestion && settings.hot[key] && defaultStore.def?.[key]?.where === "account") {
-			const { canceled: cancel3 } = await os.yesno({
-				type: "question",
-				text: ts.loadAccountSettingsConfirm,
-			});
-			accountLoad = !cancel3;
-			accountQuestion = true;
-		}
-		if (
-			settings.hot[key] !== undefined &&
-			(!accountLoad || defaultStore.def?.[key]?.where === "device" || defaultStore.def?.[key]?.where === "deviceAccount")
-		) {
+		if (settings.hot[key] === undefined) continue;
+		const where = defaultStore.def?.[key]?.where;
+		const shouldApply =
+			where === "deviceAccount" ||
+			(where === "device" && applyDeviceShared) ||
+			(where === "account" && accountLoad);
+		if (shouldApply) {
 			defaultStore.set(key, settings.hot[key]);
 		}
 	}
 
+	// ここから下は端末共通の設定。「このアカウントだけ」のときは触らない
+	if (applyDeviceShared) {
+		applyDeviceSharedSettings(settings);
+	}
+
+	const { canceled: cancel2 } = await os.confirm({
+		type: "info",
+		text: ts.reloadToApplySetting,
+	});
+	if (cancel2) return true;
+
+	unisonReload();
+	return true;
+}
+
+/**
+ * 端末共通の設定（`ColdDeviceStorage` と localStorage の表示設定）をバックアップの内容で上書きする
+ *
+ * @remarks
+ * バックアップに値が無い項目は localStorage から削除する（＝初期値に戻る）。
+ * WARNING: このブラウザのすべてのアカウントに反映される。呼ぶのは適用範囲が `"all"` のときだけにすること。
+ *
+ * @param settings - バックアップの `settings`
+ * @internal
+ */
+function applyDeviceSharedSettings(settings: Profile["settings"]): void {
 	// coldDeviceStorage
 	for (const key of Object.keys(ColdDeviceStorage.default) as (keyof typeof ColdDeviceStorage.default)[]) {
 		if (settings.cold[key] !== undefined) {
@@ -276,12 +422,4 @@ export async function applyProfile(id: string): Promise<void> {
 	} else {
 		localStorage.removeItem("wallpaperEntries");
 	}
-
-	const { canceled: cancel2 } = await os.confirm({
-		type: "info",
-		text: ts.reloadToApplySetting,
-	});
-	if (cancel2) return;
-
-	unisonReload();
 }

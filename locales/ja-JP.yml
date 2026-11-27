@@ -1666,6 +1666,11 @@ _preferencesBackups:
   updatedAt: "更新日時: {date} {time}"
   cannotLoad: "読み込めません。"
   invalidFile: "ファイル形式が違います。"
+  applyRangeTitle: "バックアップ「{name}」を適用"
+  applyRangeDescription: "{date} に保存されたバックアップです。どこまで適用しますか？\n端末共通の設定は、このブラウザのすべてのアカウントに反映されます。"
+  applyRangeAccount: "このアカウントの設定だけ（メニュー・ウィジェット・タイムライン・投稿ボタンなど）"
+  applyRangeAll: "端末共通の設定も含めてすべて（ほかのアカウントにも反映）"
+  applyRangeRecommended: "（おすすめ）"
 _registry:
   scope: "スコープ"
   key: "キー"

@@ -247,7 +247,7 @@ export async function createNote(
 		throw new Error(`unexpected schema of note.id: ${note.id}`);
 	}
 
-	const url = getOneApHrefNullable(note.url);
+	let url = getOneApHrefNullable(note.url);
 
 	if (url && !url.startsWith("https://")) {
 		throw new Error(`unexpected schema of note url: ${url}`);
@@ -257,13 +257,18 @@ export async function createNote(
 	// note.url は表示用リンクとしてそのままクライアントへ渡るため、
 	// note.id（= 正規の AP オブジェクト URI）と異なるホストの url を許すと、
 	// 攻撃者が任意ホストへのリンクを持つ偽造ノートを連合させられる。
-	// url と id のホストが一致することを検証する。
+	// NOTE: ホストが違うときはノートごと拒否せず、url だけ捨てて受け入れる。
+	// Bridgy Fed（id: bsky.brid.gy / url: fed.brid.gy や元記事のサイト）や
+	// concrnt（url: concrnt.world）は正規の投稿でも url のホストが id と違うため、
+	// 拒否すると TL に一切流れなくなる。url は表示用リンクにしか使わないので、
+	// 捨てれば偽リンクを付けさせない目的は保てる。
 	if (url && note.id && extractDbHost(url) !== extractDbHost(note.id)) {
-		throw new Error(
-			`note url has different host. id host: ${extractDbHost(
+		logger.info(
+			`Ignoring note url with different host. id host: ${extractDbHost(
 				note.id,
 			)}, url host: ${extractDbHost(url)}`,
 		);
+		url = undefined;
 	}
 
 	logger.debug(`Note fetched: ${JSON.stringify(note, null, 2)}`);

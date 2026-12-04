@@ -161,13 +161,49 @@ export async function signout() {
 	}
 }
 
+/**
+ * ユーザー ID として正しい形かを調べる。
+ *
+ * @remarks
+ * サーバーの `misskey:id` 形式（英数字のみ。api/define.ts）と同じ条件。
+ * エラーの id（ハイフン入りの UUID）などを、アカウント ID と取り違えないために使う。
+ *
+ * @param id - 調べる値
+ * @returns 英数字だけの空でない文字列なら true
+ * @internal
+ */
+function isValidAccountId(id: unknown): id is string {
+	return typeof id === "string" && /^[a-zA-Z0-9]+$/.test(id);
+}
+
+/**
+ * この端末に保存したアカウント（ID とトークン）の一覧を返す。
+ *
+ * @remarks
+ * NB: 以前の不具合（認証失敗の応答を成功と取り違えた）で、エラーの id が
+ * アカウント ID として保存されている端末がある。その行が 1 つでもあると
+ * users/show がパラメータ不正（400）になり、一覧ごと表示できなくなるため、
+ * ここで取り除いて保存し直す。その行のトークンは認証に失敗したものなので、使い道はない。
+ *
+ * @returns 保存したアカウントの一覧（無ければ空配列）
+ * @public
+ */
 export async function getAccounts(): Promise<
 	{ id: Account["id"]; token: Account["token"] }[]
 > {
-	return (await get("accounts")) || [];
+	const accounts: { id: Account["id"]; token: Account["token"] }[] =
+		(await get("accounts")) || [];
+	const validAccounts = accounts.filter((x) => isValidAccountId(x?.id));
+	if (validAccounts.length !== accounts.length) {
+		if (validAccounts.length > 0) await set("accounts", validAccounts);
+		else await del("accounts");
+	}
+	return validAccounts;
 }
 
 export async function addAccount(id: Account["id"], token: Account["token"]) {
+	// 壊れた ID を保存すると、一覧の取得（users/show）が丸ごと失敗するため入口でも弾く
+	if (!isValidAccountId(id)) return;
 	const accounts = await getAccounts();
 	if (!accounts.some((x) => x.id === id)) {
 		await set("accounts", accounts.concat([{ id, token }]));
@@ -199,6 +235,18 @@ export function fetchAccount(token: string): Promise<Account> {
 		})
 			.then((res) => res.json())
 			.then((res) => {
+				// NB: 古いサーバーは認証失敗を `{ error }` で包まずに返す（code / id が直下にある）。
+				// それを成功と取り違えると、エラーの id がアカウント ID として保存されてしまうため、
+				// ユーザーの ID が無い応答も失敗として扱う。
+				if (!res.error && !isValidAccountId(res.id)) {
+					res = {
+						error: {
+							message: res.message,
+							code: res.code,
+							id: res.id,
+						},
+					};
+				}
 				if (res.error) {
 					if (res.error.id === "a8c724b3-6e9c-4b46-b1a8-bc3ed6258370") {
 						showSuspendedDialog().then(() => {
@@ -353,11 +401,16 @@ export async function openAccountMenu(
 	const accountItemPromises = storedAccounts.map(
 		(a) =>
 			new Promise((res) => {
-				accountsPromise.then((accounts) => {
-					const account = accounts.find((x) => x.id === a.id);
-					if (account == null) return res(null);
-					res(createItem(account));
-				});
+				// NB: 削除・凍結済みのアカウントは users/show が返さないので、その行は出さない。
+				// 取得自体に失敗したときも res しないとメニューが読み込み中のまま残るため、null で閉じる
+				accountsPromise.then(
+					(accounts) => {
+						const account = accounts.find((x) => x.id === a.id);
+						if (account == null) return res(null);
+						res(createItem(account));
+					},
+					() => res(null),
+				);
 			}),
 	);
 

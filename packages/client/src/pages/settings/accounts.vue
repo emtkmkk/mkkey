@@ -7,28 +7,65 @@
 			>
 
 			<button
-				v-for="account in accounts"
-				:key="account.id"
+				v-for="entry in entries"
+				:key="entry.id"
 				class="_panel _button lcjjdxlm"
-				@click="menu(account, $event)"
+				@click="menu(entry, $event)"
 			>
-				<div class="avatar">
-					<MkAvatar :user="account" class="avatar" disableLink />
-				</div>
-				<div class="body">
-					<div class="name">
-						<MkUserName :user="account" />
+				<template v-if="entry.user">
+					<div class="avatar">
+						<MkAvatar
+							:user="entry.user"
+							class="avatar"
+							disableLink
+						/>
 					</div>
-					<div class="acct">
-						<MkAcct :user="account" />
+					<div class="body">
+						<div class="name">
+							<MkUserName :user="entry.user" />
+						</div>
+						<div class="acct">
+							<MkAcct :user="entry.user" />
+						</div>
 					</div>
-				</div>
+				</template>
+				<template v-else>
+					<div class="avatar">
+						<div class="avatar missing">
+							<i class="ph-user-minus ph-bold ph-lg"></i>
+						</div>
+					</div>
+					<div class="body">
+						<div class="name">
+							{{
+								fetchFailed
+									? i18n.ts.failedToFetchAccountInformation
+									: i18n.ts.noSuchUser
+							}}
+						</div>
+						<div class="acct">{{ entry.id }}</div>
+					</div>
+				</template>
 			</button>
 		</FormSuspense>
 	</div>
 </template>
 
 <script lang="ts" setup>
+/**
+ * @packageDocumentation
+ *
+ * 設定 > アカウント（この端末に保存したアカウントの一覧と切り替え・削除）。
+ *
+ * @remarks
+ * - 一覧の元は端末に保存したアカウント（{@link getAccounts}）で、表示用の
+ *   ユーザー情報は `users/show` でまとめて取る。
+ * - NB: 削除・凍結されたアカウントは `users/show` が返さない。その場合も
+ *   一覧から消さずに「ユーザーが見つかりません」として表示し、端末から
+ *   削除できるようにする（以前は表示されず、消す手段が無かった）。
+ *
+ * @internal
+ */
 import { defineAsyncComponent, ref } from "vue";
 import FormSuspense from "@/components/form/suspense.vue";
 import FormButton from "@/components/MkButton.vue";
@@ -43,39 +80,80 @@ import {
 import { i18n } from "@/i18n";
 import { definePageMetadata } from "@/scripts/page-metadata";
 
-const storedAccounts = ref<any>(null);
-const accounts = ref<any>(null);
-
-const init = async () => {
-	getAccounts()
-		.then((accounts) => {
-			storedAccounts.value = accounts.filter((x) => x.id !== $i!.id);
-
-			console.log(storedAccounts.value);
-
-			return os.api("users/show", {
-				userIds: storedAccounts.value.map((x) => x.id),
-			});
-		})
-		.then((response) => {
-			accounts.value = response;
-			console.log(accounts.value);
-		});
+/**
+ * 一覧の 1 行分。
+ *
+ * @remarks
+ * `user` が null のときは、削除・凍結などでユーザー情報を取れなかったことを表す。
+ *
+ * @internal
+ */
+type AccountEntry = {
+	/** 端末に保存してあるアカウントの ID */
+	id: string;
+	/** 表示用のユーザー情報。取れなかった場合は null */
+	user: any | null;
 };
 
-function menu(account, ev) {
+/** 現在ログイン中以外の、端末に保存したアカウントの一覧 */
+const entries = ref<AccountEntry[]>([]);
+
+/** ユーザー情報の取得（users/show）自体に失敗したか */
+const fetchFailed = ref(false);
+
+/**
+ * 端末に保存したアカウントと、そのユーザー情報を読み込み直す。
+ *
+ * @remarks
+ * FormSuspense が完了を待てるよう Promise を返す。
+ *
+ * @returns 読み込みの完了
+ * @internal
+ */
+const init = async () => {
+	const storedAccounts = (await getAccounts()).filter(
+		(x) => x.id !== $i!.id,
+	);
+
+	let users: any[] = [];
+	fetchFailed.value = false;
+	if (storedAccounts.length > 0) {
+		// NOTE: 取得に失敗しても一覧は出す。ここで止めると、端末からアカウントを
+		// 消す手段まで無くなるため（失敗したことは各行の表示で分かるようにする）
+		users = await os
+			.api("users/show", {
+				userIds: storedAccounts.map((x) => x.id),
+			})
+			.catch(() => {
+				fetchFailed.value = true;
+				return [];
+			});
+	}
+
+	entries.value = storedAccounts.map((x) => ({
+		id: x.id,
+		user: users.find((u) => u.id === x.id) ?? null,
+	}));
+};
+
+function menu(entry: AccountEntry, ev) {
 	os.popupMenu(
 		[
-			{
-				text: i18n.ts.switch,
-				icon: "ph-swap ph-bold ph-lg",
-				action: () => switchAccount(account),
-			},
+			// ユーザー情報が取れないアカウントには切り替えても使えないため、削除だけ出す
+			...(entry.user
+				? [
+						{
+							text: i18n.ts.switch,
+							icon: "ph-swap ph-bold ph-lg",
+							action: () => switchAccount(entry),
+						},
+				  ]
+				: []),
 			{
 				text: i18n.ts.remove,
 				icon: "ph-trash ph-bold ph-lg",
 				danger: true,
-				action: () => removeAccount(account),
+				action: () => removeAccount(entry),
 			},
 		],
 		ev.currentTarget ?? ev.target
@@ -102,8 +180,10 @@ function addAccount(ev) {
 	);
 }
 
-function removeAccount(account) {
-	_removeAccount(account.id);
+async function removeAccount(entry: AccountEntry) {
+	await _removeAccount(entry.id);
+	// 削除しても一覧が残ったままだと消えていないように見えるため、画面からも外す
+	entries.value = entries.value.filter((x) => x.id !== entry.id);
 }
 
 function addExistingAccount() {
@@ -134,9 +214,10 @@ function createAccount() {
 	);
 }
 
-async function switchAccount(account: any) {
-	const fetchedAccounts: any[] = await getAccounts();
-	const token = fetchedAccounts.find((x) => x.id === account.id).token;
+async function switchAccount(entry: AccountEntry) {
+	const fetchedAccounts = await getAccounts();
+	const token = fetchedAccounts.find((x) => x.id === entry.id)?.token;
+	if (token == null) return;
 	switchAccountWithToken(token);
 }
 
@@ -169,6 +250,16 @@ definePageMetadata({
 		> .avatar {
 			width: 3.125rem;
 			height: 3.125rem;
+		}
+
+		// ユーザー情報が取れないアカウントのアイコンの代わり
+		> .missing {
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			border-radius: 100%;
+			background: var(--panelHighlight);
+			color: var(--fgTransparentWeak);
 		}
 	}
 

@@ -139,6 +139,13 @@ export default define(meta, paramDef, async (ps, me) => {
 			if (user) _users.push(user);
 		}
 
+		// NB: 指定したユーザーが全員削除・凍結済みだと _users が空になる。
+		// 空のまま mget へ渡すと Redis が引数不足で失敗するため、ここで返す
+		// （アカウント切り替え一覧に削除済みアカウントだけが残っている場合など）。
+		if (_users.length === 0) {
+			return [];
+		}
+
 		const viewerId = me?.id ?? "anon";
 		const cacheKeys = _users.map((u) =>
 			Users.getUserShowDetailedCacheKey(u.id, me?.id ?? null),

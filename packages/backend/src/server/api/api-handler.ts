@@ -306,11 +306,17 @@ export default (endpoint: IEndpoint, ctx: Koa.Context) =>
 				if (e instanceof AuthenticationError) {
 					ctx.response.status = 403;
 					ctx.response.set("WWW-Authenticate", "Bearer");
+					// CHANGED: ほかのエラーや OpenAPI の定義（openapi/errors.ts）と同じく
+					// `{ error: {...} }` で包む。以前は包まずに返していたため、クライアントが
+					// `res.error` で失敗を見分けられず、エラーの id をアカウント ID として
+					// 端末に保存してしまっていた（アカウント一覧が users/show で 400 になる）。
 					ctx.response.body = {
-						message: `Authentication failed: ${e.message}`,
-						code: "AUTHENTICATION_FAILED",
-						id: "b0a7f5f8-dc2f-4171-b91f-de88ad238e14",
-						kind: "client",
+						error: {
+							message: `Authentication failed: ${e.message}`,
+							code: "AUTHENTICATION_FAILED",
+							id: "b0a7f5f8-dc2f-4171-b91f-de88ad238e14",
+							kind: "client",
+						},
 					};
 					res();
 				} else {

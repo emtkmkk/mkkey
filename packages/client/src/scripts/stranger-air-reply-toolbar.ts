@@ -10,9 +10,11 @@
  * - RT／引用の分離は `strangerMisclickSuppressesSeparateRenoteQuoteForNote` でのみ抑制し、
  *   投稿者が閲覧者をフォローしていない（`user.isFollowed === false`）他人ノートに限定する（公開範囲ゲートは使わない）。
  * - 公開範囲が `specified`（UI 上のダイレクト）のノートは誤爆防止の対象外とする。
+ * - 自分の投稿への返信は、返信・空リプの誤爆防止の対象外とする（引用の分離の抑制はそのまま）。
  * - `user.isFollowed === false` の解釈は返信側も同じ。`null` / `undefined` は厳密等価で誤爆対象にしない。
  * - `alwaysReplyInNoteMenu` がオンのときは、ログイン中すべてのノートでツールバー返信を隠す（メニューから返信）。
  * - `airReplyLongPressReply` がオンのときは、空リプボタンの長押しで返信し、ツールバーの返信ボタンを隠す。
+ *   ただし自分の投稿への返信では返信ボタンをそのまま出す。
  *
  * @public
  */
@@ -55,6 +57,8 @@ export function toolbarAirReplyAppliesToNote(
  * - `toolbarAirReply` とは無関係。返信を隠すか／空リプを出すかはこの判定に揃える。
  * - 引用の RT／分離は {@link strangerMisclickSuppressesSeparateRenoteQuoteForNote} を使う（公開範囲ゲートを掛けない）。
  * - `visibility === 'specified'`（ダイレクト相当）は対象外。
+ * - 自分の投稿への返信は対象外。相手から話しかけてきているので、返信しても誤爆にならないため。
+ *   NB: `note.reply` が付いていないノート（親が削除済みなど）は自分宛てと判定できず、誤爆防止の対象のままになる。
  *
  * @public
  */
@@ -65,6 +69,8 @@ export function strangerMisclickGuardActiveForNote(
 	// ダイレクト（specified）では誤爆防止を掛けない（DM 的な文脈での操作をそのままにする）。
 	if (note.visibility === "specified") return false;
 	if (!$i || $i.id === note.userId) return false;
+	// 自分の投稿への返信には誤爆防止を掛けない（返信ボタンをそのまま出す）
+	if (note.reply?.userId === $i.id) return false;
 	if (!toolbarAirReplyAppliesToNote(note)) return false;
 	if (note.user?.isFollowed !== false) return false;
 	return true;
@@ -161,6 +167,9 @@ export function showToolbarAirReplyForNote(note: misskey.entities.Note): boolean
  * - `airReplyLongPressReply` がオンで、ツールバーに空リプボタンを出しているノートだけ。
  * - 返信をツールバーから隠している（誤爆防止の対象・常にメニューから返信）ノートでは長押しでも返信しない。
  *   誤爆防止を長押しですり抜けないようにするため。
+ * - 自分の投稿への返信には適用しない（返信ボタンをそのまま出す）。
+ *   話しかけられた相手に返す場面なので、空リプより返信を使うことがほとんどのため。
+ * - NB: `note.reply` が付いていないノート（親が削除済みなど）は自分宛てと判定できず、設定どおり空リプボタンにする。
  *
  * @public
  */
@@ -169,6 +178,8 @@ export function airReplyLongPressRepliesForNote(
 ): boolean {
 	if (!defaultStore.state.airReplyLongPressReply) return false;
 	if (!showToolbarAirReplyForNote(note)) return false;
+	// 自分の投稿への返信なら、返信ボタンを空リプボタンに置き換えない
+	if ($i && note.reply?.userId === $i.id) return false;
 	return !hideToolbarNormalReply(note);
 }
 

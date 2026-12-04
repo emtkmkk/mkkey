@@ -41,7 +41,7 @@
 			</MkSwitch>
 		</div>
 		<MkSwitch
-			v-if="instance.tosUrl"
+			v-if="needsToSAgreement"
 			v-model="ToSAgreement"
 			class="_formBlock tou"
 		>
@@ -334,6 +334,7 @@
  * @remarks
  * - 2 段の画面。1 段目は登録前の確認項目（`signupConfirmItems`）と利用規約、2 段目は入力。
  *   確認項目がなく利用規約もなければ、1 段目は飛ばす。
+ *   - リンクのある確認項目が 1 つ以上あれば、利用規約のチェックは出さない（そのリンクを開いて読んでもらう方で足りるため）
  *   - リンクのある項目は、そのリンクを開くまでチェックできない（D26）。開いたかは画面の中だけで見ている
  * - どの登録になるか：
  *   - 招待 URL から（`invitationCode` あり）: 招待コードを使った登録。審査なし
@@ -400,16 +401,26 @@ const openedItems = reactive(new Set<number>());
 /** チェックした項目（番号 → チェックしたか） */
 const checkedItems = reactive<Record<number, boolean>>({});
 
-/** いまの段。確認項目も利用規約もなければ、最初から入力の段 */
+/**
+ * 利用規約のチェックを出すか。
+ *
+ * @remarks
+ * リンクのある確認項目が 1 つでもあれば出さない。サーバールールなどのページを開かせる確認項目で、
+ * 規約を読んでもらう役目は果たせるため、同じ意味のチェックを重ねて求めない。
+ */
+const needsToSAgreement: boolean =
+	!!instance.tosUrl && !confirmItems.some((item) => item.url != null);
+
+/** いまの段。確認項目も利用規約のチェックもなければ、最初から入力の段 */
 let step: "confirm" | "form" = $ref(
-	confirmItems.length > 0 || instance.tosUrl ? "confirm" : "form",
+	confirmItems.length > 0 || needsToSAgreement ? "confirm" : "form",
 );
 
 /** 1 段目の項目にすべてチェックしたか */
 const allConfirmed = $computed(
 	(): boolean =>
 		confirmItems.every((_, index) => checkedItems[index] === true) &&
-		(!instance.tosUrl || ToSAgreement),
+		(!needsToSAgreement || ToSAgreement),
 );
 
 const emit = defineEmits<{

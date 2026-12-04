@@ -97,6 +97,19 @@ function isVideoOrAudioType(type: string | null | undefined): boolean {
 type ReactionNotificationEmoji = { name: string; url: string };
 
 /**
+ * 通知のノートに付いて届く絵文字の一覧。
+ *
+ * @remarks
+ * 今までの配列形式と、Misskey と同じ Map 形式（名前→URL）のどちらでも届く。
+ * サーバーを Map 形式に切り替える前に、Service Worker を両方読めるようにしておくため。
+ * クライアントの `scripts/attached-emojis.ts` と同じ扱い（SW は別パッケージなので共通化していない）。
+ * TODO: サーバー側を Map 形式に切り替え、古い Service Worker が入れ替わったら配列の分岐を外す。
+ */
+type ReactionNotificationEmojiSource =
+	| ReactionNotificationEmoji[]
+	| Record<string, string>;
+
+/**
  * カスタム絵文字リアクション文字列から名前部分（`@host` 含む）を取り出す。
  *
  * @param reaction - `:name:` / `:name@host:` 形式
@@ -139,21 +152,27 @@ function emojiNameMatches(reactionName: string, entryName: string): boolean {
  * カスタム絵文字リアクションの URL を複数リストから解決する。
  *
  * @param reaction - リアクション文字列（`:name:` 形式）
- * @param emojiLists - 検索対象（`emojis` / `reactionEmojis` 等）
+ * @param emojiLists - 検索対象（`emojis` / `reactionEmojis` 等。配列形式・Map 形式のどちらでもよい）
  * @returns 画像 URL（見つからないとき undefined）
  * @internal
  */
 function findCustomEmojiUrl(
 	reaction: string,
-	emojiLists: Array<ReactionNotificationEmoji[] | null | undefined>,
+	emojiLists: Array<ReactionNotificationEmojiSource | null | undefined>,
 ): string | undefined {
 	const reactionName = normalizeReactionEmojiName(reaction);
 	if (reactionName == null) return undefined;
 
 	for (const emojis of emojiLists) {
-		if (emojis == null) continue;
-		const custom = emojis.find((x) => emojiNameMatches(reactionName, x.name));
-		if (custom?.url) return custom.url;
+		if (emojis == null || typeof emojis !== "object") continue;
+		// 配列形式なら要素の name / url、Map 形式ならキーと値を見る
+		const entries: ReactionNotificationEmoji[] = Array.isArray(emojis)
+			? emojis
+			: Object.entries(emojis).map(([name, url]) => ({ name, url }));
+		const custom = entries.find((x) => emojiNameMatches(reactionName, x.name));
+		if (typeof custom?.url === "string" && custom.url.length > 0) {
+			return custom.url;
+		}
 	}
 
 	return undefined;
@@ -172,8 +191,8 @@ export function getNoteNotificationImage(
 		| {
 				cw?: string | null;
 				files?: PushDisplayFile[];
-				emojis?: ReactionNotificationEmoji[];
-				reactionEmojis?: ReactionNotificationEmoji[];
+				emojis?: ReactionNotificationEmojiSource;
+				reactionEmojis?: ReactionNotificationEmojiSource;
 		  }
 		| null
 		| undefined,
@@ -305,8 +324,8 @@ type ReactionNotificationBody = {
 	reactionIconUrl?: string | null;
 	reactionBadgeUrl?: string | null;
 	note?: {
-		emojis?: ReactionNotificationEmoji[];
-		reactionEmojis?: ReactionNotificationEmoji[];
+		emojis?: ReactionNotificationEmojiSource;
+		reactionEmojis?: ReactionNotificationEmojiSource;
 	} | null;
 };
 

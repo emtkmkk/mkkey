@@ -5,6 +5,8 @@
  *
  * @remarks
  * 絵文字情報は通信ごとに別オブジェクトになるため、参照ではなく名前で照合する。
+ * ノートの emojis は配列形式と Map 形式（名前→URL）のどちらでも届くので、追記するときは配列形式にそろえてから足す
+ * （{@link toAttachedEmojiList}）。届いたオブジェクトは書き換えず、新しい配列に差し替える。
  * @see {@link useNoteCapture}
  * @internal
  */
@@ -13,6 +15,7 @@ import * as misskey from "calckey-js";
 import { stream } from "@/stream";
 import { $i } from "@/account";
 import * as os from "@/os";
+import { toAttachedEmojiList } from "@/scripts/attached-emojis";
 
 /**
  * ノートの購読を開始し、コンポーネント破棄時に解除する。
@@ -40,7 +43,8 @@ export function useNoteCapture(props: {
 				const reaction = body.reaction;
 
 				if (body.emoji) {
-					const emojis = note.value.emojis || [];
+					// Map 形式で届いたノートでも、ここから先は配列形式で持つ
+					const emojis = toAttachedEmojiList(note.value.emojis);
 					const index = emojis.findIndex((emoji) => emoji.name === body.emoji.name);
 					if (index === -1) {
 						note.value.emojis = [...emojis, body.emoji];

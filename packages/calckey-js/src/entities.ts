@@ -44,10 +44,8 @@ export type UserLite = {
 	avatarBlurhash: string;
 	alsoKnownAs: string[];
 	movedToUri: any;
-	emojis: {
-		name: string;
-		url: string;
-	}[];
+	/** プロフィールに付いたカスタム絵文字。配列形式と Map 形式のどちらでも届く（{@link AttachedEmojis}） */
+	emojis: AttachedEmojis;
 	instance?: {
 		name: Instance["name"];
 		softwareName: Instance["softwareName"];
@@ -241,10 +239,18 @@ export type Note = {
 			votes: number;
 		}[];
 	};
-	emojis: {
-		name: string;
-		url: string;
-	}[];
+	/** 本文や CW に付いたカスタム絵文字。配列形式と Map 形式のどちらでも届く（{@link AttachedEmojis}） */
+	emojis: AttachedEmojis;
+	/** リアクションに使われたカスタム絵文字。配列形式と Map 形式のどちらでも届く（{@link AttachedEmojis}） */
+	reactionEmojis?: AttachedEmojis;
+	/**
+	 * 表示者から隠すカスタム絵文字の名前（ブロック関係にあるモチーフ絵文字など）。
+	 *
+	 * @remarks
+	 * Map 形式では絵文字ごとに印を付けられないため、名前だけを別に送る想定。隠すものが無いときは省略される。
+	 * REVIEW: サーバー側を Map 形式に切り替えるときに名前と形を確定させる。
+	 */
+	hiddenEmojis?: string[];
 	uri?: string;
 	url?: string;
 	isHidden?: boolean;
@@ -442,6 +448,25 @@ export type MessagingMessage = {
 	group?: UserGroup | null;
 	groupId: UserGroup["id"] | null;
 };
+
+/**
+ * ノートやユーザーに付いて届くカスタム絵文字の一覧。
+ *
+ * @remarks
+ * 今までは配列形式（`hiddenForViewer` は表示者から隠す絵文字の印）。
+ * 外部アプリ（Misskey 用クライアント）と形をそろえるため、Misskey と同じ Map 形式（名前→URL）に切り替える予定で、
+ * 切り替えの間はどちらでも届く。
+ * TODO: サーバー側を Map 形式に切り替え、古いクライアントが入れ替わったら配列形式を外す。
+ *
+ * @public
+ */
+export type AttachedEmojis =
+	| {
+			name: string;
+			url: string;
+			hiddenForViewer?: boolean;
+	  }[]
+	| Record<string, string>;
 
 export type CustomEmoji = {
 	id: string;

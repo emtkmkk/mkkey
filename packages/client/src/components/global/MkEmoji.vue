@@ -103,7 +103,10 @@
  *
  * @remarks
  * 直接のリモート画像URLも `v-emoji-src:custom` の同時読み込み制限に含める。
- * note の emojis / reactionEmojis に hiddenForViewer が true のときは画像にせず :name: のまま表示（isMuted と同様）。
+ * note の emojis / reactionEmojis に hiddenForViewer が true のとき、または note.hiddenEmojis に名前があるときは、
+ * 画像にせず :name: のまま表示（isMuted と同様）。
+ * customEmojis と note の emojis / reactionEmojis は、配列形式と Misskey と同じ Map 形式（名前→URL）のどちらでも受け付ける
+ * （{@link toAttachedEmojiList}）。
  *
  * カスタム絵文字は候補 URL（{@link urlRaw}）を先頭から順に試す。
  * `/emoji/` 経由の外部プロキシが失敗したとき（HTTP エラー、またはエラー画像）は、
@@ -118,6 +121,11 @@ import {
 	isProxyErrorImage,
 } from "@/scripts/media-proxy-fallback";
 import { char2filePath } from "@/scripts/twemoji-base";
+import {
+	type AttachedEmoji,
+	type AttachedEmojiSource,
+	toAttachedEmojiList,
+} from "@/scripts/attached-emojis";
 import { defaultStore } from "@/store";
 import { instance, emojiMap } from "@/instance";
 import { openReactionMenu_ } from "@/scripts/reaction-menu";
@@ -130,7 +138,8 @@ const props = defineProps<{
 	emoji: string;
 	normal?: boolean;
 	noStyle?: boolean;
-	customEmojis?: CustomEmoji[];
+	/** 投稿などに付いて届いた絵文字。配列形式・Map 形式のどちらでもよい */
+	customEmojis?: CustomEmoji[] | AttachedEmojiSource;
 	isReaction?: boolean;
 	noteHost?: string;
 	isPicker?: boolean;
@@ -224,7 +233,13 @@ const customEmoji = computed(() => {
 	const host =
 		hostmatch.value?.[2] || (!replace ? props.noteHost : undefined);
 
-	const matchprops = props.customEmojis?.find(
+	// 配列で渡されたときは中身（CustomEmoji の追加項目も含む）をそのまま使う
+	const matchprops = (
+		toAttachedEmojiList(props.customEmojis as AttachedEmojiSource) as (
+			| AttachedEmoji
+			| CustomEmoji
+		)[]
+	).find(
 		(x) => x.url && x.name === emoji.toLowerCase().substr(1, emoji.length - 2)
 	);
 
@@ -271,16 +286,37 @@ const emojiFullName = computed(() => {
 	return `${customEmojiName.value}${hostSuffix}`;
 });
 
-/** ノートの emojis / reactionEmojis で hiddenForViewer が true の絵文字は画像にせず :name: のまま表示（ブロック関係等） */
+/**
+ * ノートで表示者から隠すことになっている絵文字か（ブロック関係にあるモチーフ絵文字など）
+ *
+ * @remarks
+ * 配列形式では各要素の hiddenForViewer、Map 形式では note.hiddenEmojis（名前の配列）で届く。
+ * 名前はホスト付き（`name@host` / `name@.`）でもホスト無しでも一致させる。
+ */
 const isHiddenForViewer = computed(() => {
-	if (!props.note?.emojis?.length && !props.note?.reactionEmojis?.length) return false;
+	const note = props.note;
+	if (!note) return false;
 	const name = customEmojiName.value;
 	if (!name) return false;
-	const list = [...(props.note.emojis ?? []), ...(props.note.reactionEmojis ?? [])];
-	const entry = list.find((e: { name: string; hiddenForViewer?: boolean }) => {
-		const en = e.name.replace(/@.*$/, "");
-		return en === name || e.name === name || e.name === `${name}@.`;
-	});
+	const matches = (entryName: string) =>
+		entryName.replace(/@.*$/, "") === name ||
+		entryName === name ||
+		entryName === `${name}@.`;
+
+	// Map 形式: 隠す絵文字の名前が別の配列で届く
+	const hiddenNames: unknown = note.hiddenEmojis;
+	if (
+		Array.isArray(hiddenNames) &&
+		hiddenNames.some((x) => typeof x === "string" && matches(x))
+	) {
+		return true;
+	}
+
+	// 配列形式: 要素ごとの hiddenForViewer を見る（Map 形式なら hiddenForViewer は付かない）
+	const entry = [
+		...toAttachedEmojiList(note.emojis),
+		...toAttachedEmojiList(note.reactionEmojis),
+	].find((e) => matches(e.name));
 	return entry?.hiddenForViewer === true;
 });
 const hideEmojiImage = computed(() => isMuted.value || isHiddenForViewer.value);

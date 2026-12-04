@@ -4,7 +4,7 @@
 			i18n.ts._plugin.installWarn
 		}}</FormInfo>
 
-		<FormTextarea v-model="code" tall class="_formBlock">
+		<FormTextarea data-setting-label="_plugin.install" data-setting-key="code" v-model="code" tall class="_formBlock">
 			<template #label>{{ i18n.ts.code }}</template>
 		</FormTextarea>
 

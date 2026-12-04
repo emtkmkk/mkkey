@@ -141,7 +141,7 @@
 					i18n.ts.mkkey
 				}}</span></FormSwitch
 			>
-			<FormSwitch
+			<FormSwitch data-setting-key="developerRenote"
 				v-if="developer"
 				v-model="developerRenote"
 				class="_formBlock"
@@ -150,7 +150,7 @@
 					i18n.ts.mkkey
 				}}</span></FormSwitch
 			>
-			<FormSwitch
+			<FormSwitch data-setting-key="developerQuote"
 				v-if="developer"
 				v-model="developerQuote"
 				class="_formBlock"
@@ -159,7 +159,7 @@
 					i18n.ts.mkkey
 				}}</span></FormSwitch
 			>
-			<FormSwitch
+			<FormSwitch data-setting-key="developerNoteMenu"
 				v-if="developer"
 				v-model="developerNoteMenu"
 				class="_formBlock"
@@ -207,7 +207,7 @@
 				</option>
 			</FormRadios>
 
-			<FormSelect
+			<FormSelect data-setting-key="remoteEmojisFetch"
 				v-if="!isMobile"
 				v-model="remoteEmojisFetch"
 				class="_formBlock"
@@ -234,7 +234,7 @@
 					{{ i18n.ts._remoteEmojisFetchForPc.none }}
 				</option>
 			</FormSelect>
-			<FormSelect v-else v-model="remoteEmojisFetch" class="_formBlock">
+			<FormSelect data-setting-key="remoteEmojisFetch" v-else v-model="remoteEmojisFetch" class="_formBlock">
 				<template #label
 					>{{ i18n.ts.remoteEmojisFetch
 					}}<span v-if="showMkkeySettingTips" class="_beta">{{
@@ -279,7 +279,7 @@
 				}}</span></FormSwitch
 			>
 
-			<FormSwitch
+			<FormSwitch data-setting-key="notTopToSwipeStop"
 				v-model="notTopToSwipeStop"
 				class="_formBlock"
 				:disabled="!swipeOnDesktop"

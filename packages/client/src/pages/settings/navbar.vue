@@ -58,7 +58,7 @@
 			>
 		</div>
 
-		<FormRadios v-model="menuDisplay" class="_formBlock">
+		<FormRadios data-setting-key="menuDisplay" v-model="menuDisplay" class="_formBlock">
 			<template #label>{{ i18n.ts.display }}</template>
 			<option value="sideFull">
 				{{ i18n.ts._menuDisplay.sideFull }}
@@ -107,7 +107,7 @@
 		<button v-if="freeThirdButton" class="_textButton" @click="setItem">
 			{{ i18n.ts.setItem }}
 		</button>
-		<FormSwitch v-model="freeThirdButton" class="_formBlock"
+		<FormSwitch data-setting-key="freeThirdButton" v-model="freeThirdButton" class="_formBlock"
 			>{{ i18n.ts.freeThirdButton
 			}}<span v-if="showMkkeySettingTips" class="_beta">{{
 				i18n.ts.mkkey

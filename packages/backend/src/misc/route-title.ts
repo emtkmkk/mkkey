@@ -26,8 +26,8 @@ export type RouteTitleJsonEntry = {
 /** `route-titles.json` の中身 */
 export type RouteTitleTable = {
 	entries: RouteTitleJsonEntry[];
-	/** 設定項目のキー → 名前 */
-	settingLabels: Record<string, string>;
+	/** 設定ページのパス（例：`/settings/privacy`）→ 設定項目のキー → 名前 */
+	settingLabels: Record<string, Record<string, string>>;
 };
 
 /** URL から引いた画面 */
@@ -110,9 +110,9 @@ export function resolveRouteTitle(table: RouteTitleTable, pathname: string, sear
 		const names = [...e.parents, e.title].map(fill).filter(Boolean);
 		if (names.length === 0) return null;
 		const settingKey = new URLSearchParams(search).get("setting");
-		if (settingKey && e.path.startsWith("/settings") && table.settingLabels[settingKey]) {
-			names.push(table.settingLabels[settingKey]);
-		}
+		// NOTE: 同じキーでもページによって別の設定のことがある（プロフィールの「言語」と全般の「UIの表示言語」など）ので、ページごとに引く
+		const settingLabel = settingKey ? table.settingLabels[e.path]?.[settingKey] : undefined;
+		if (settingLabel) names.push(settingLabel);
 		return { kind: "page", label: names.join(" > ") };
 	}
 	return null;

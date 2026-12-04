@@ -1,12 +1,12 @@
 <template>
 	<div class="_formRoot">
-		<FormButton primary class="_formBlock" @click="generateToken">{{
+		<FormButton data-setting-key="generateAccessToken" primary class="_formBlock" @click="generateToken">{{
 			i18n.ts.generateAccessToken
 		}}</FormButton>
-		<FormLink to="/settings/apps" class="_formBlock">{{
+		<FormLink data-setting-key="manageAccessTokens" to="/settings/apps" class="_formBlock">{{
 			i18n.ts.manageAccessTokens
 		}}</FormLink>
-		<FormLink
+		<FormLink data-setting-key="apiConsole"
 			to="/api-console"
 			:behavior="isDesktop ? 'window' : null"
 			class="_formBlock"

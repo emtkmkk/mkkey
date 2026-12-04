@@ -18,7 +18,7 @@
                                         @click="changeAvatar"
                                 />
                                 <div class="avatarActions">
-                                        <MkButton
+                                        <MkButton data-setting-key="avatar"
                                                 primary
                                                 rounded
                                                 class="avatarEdit"
@@ -27,7 +27,7 @@
                                         >
                                 </div>
                         </div>
-                        <MkButton
+                        <MkButton data-setting-key="banner"
                                 primary
                                 rounded
                                 class="bannerEdit"
@@ -36,7 +36,7 @@
                         >
                 </div>
 
-		<FormInput
+		<FormInput data-setting-key="name"
 			v-model="profile.name"
 			ref="nameareaEl"
 			:max="30"
@@ -47,7 +47,7 @@
 			<template #label>{{ i18n.ts._profile.name }}</template>
 		</FormInput>
 
-		<FormInput
+		<FormInput data-setting-key="fixedName"
 			v-if="!$i?.fixedName"
 			v-model="profile.fixedName"
 			ref="nameareaEl"
@@ -62,7 +62,7 @@
 			}}</template>
 		</FormInput>
 
-		<FormTextarea
+		<FormTextarea data-setting-key="description"
 			v-model="profile.description"
 			ref="descriptionareaEl"
 			:max="500"
@@ -77,7 +77,7 @@
 			}}</template>
 		</FormTextarea>
 
-		<FormInput v-model="profile.location" manual-save class="_formBlock">
+		<FormInput data-setting-key="location" v-model="profile.location" manual-save class="_formBlock">
 			<template #label>{{ i18n.ts.location }}</template>
 			<template #prefix
 				><i class="ph-map-pin ph-bold ph-lg"></i
@@ -87,7 +87,7 @@
 			}}</template>
 		</FormInput>
 
-		<FormInput
+		<FormInput data-setting-key="birthday"
 			v-model="profile.birthday"
 			type="date"
 			manual-save
@@ -106,10 +106,10 @@
 			}}</span></MkButton
 		>
 
-		<FormSwitch v-model="pinnedAgeEnabled" class="_formBlock">
+		<FormSwitch data-setting-key="pinnedAgeEnabled" v-model="pinnedAgeEnabled" class="_formBlock">
 			{{ i18n.ts.pinnedAge }}
 		</FormSwitch>
-		<FormInput
+		<FormInput data-setting-key="pinnedAge"
 			v-if="pinnedAgeEnabled"
 			v-model="profile.pinnedAge"
 			type="number"
@@ -123,7 +123,7 @@
 			<template #caption>{{ i18n.ts.pinnedAgeDescription }}</template>
 		</FormInput>
 
-		<FormSelect v-model="profile.lang" class="_formBlock">
+		<FormSelect data-setting-key="lang" v-model="profile.lang" class="_formBlock">
 			<template #label>{{ i18n.ts.language }}</template>
 			<option v-for="x in Object.keys(langmap)" :key="x" :value="x">
 				{{ langmap[x].nativeName }}
@@ -131,7 +131,7 @@
 		</FormSelect>
 
 		<FormSlot class="_formBlock">
-			<FormFolder>
+			<FormFolder data-setting-key="fields">
 				<template #icon
 					><i class="ph-table ph-bold ph-lg"></i
 				></template>
@@ -185,7 +185,7 @@
 			}}</template>
 		</FormSlot>
 
-		<FormInput v-model="profile.followedMessage" :max="200" manualSave class="_formBlock">
+		<FormInput data-setting-key="followedMessage" v-model="profile.followedMessage" :max="200" manualSave class="_formBlock">
 			<template #label>{{ i18n.ts.followedMessage }}</template>
 			<template #caption>
 				<div>{{ i18n.ts.followedMessageDescription }}</div>
@@ -193,13 +193,13 @@
 			</template>
 		</FormInput>
 
-		<FormSwitch v-model="profile.isCat" class="_formBlock"
+		<FormSwitch data-setting-key="isCat" v-model="profile.isCat" class="_formBlock"
 			>{{ i18n.ts.flagAsCat
 			}}<template #caption>{{
 				i18n.ts.flagAsCatDescription
 			}}</template></FormSwitch
 		>
-		<FormSwitch
+		<FormSwitch data-setting-key="speakAsCat"
 			:disabled="!profile.isCat"
 			v-model="profile.speakAsCat"
 			class="_formBlock"
@@ -208,20 +208,20 @@
 				i18n.ts.flagSpeakAsCatDescription
 			}}</template></FormSwitch
 		>
-		<FormSwitch v-model="profile.isBot" class="_formBlock"
+		<FormSwitch data-setting-key="isBot" v-model="profile.isBot" class="_formBlock"
 			>{{ i18n.ts.flagAsBot
 			}}<template #caption>{{
 				i18n.ts.flagAsBotDescription
 			}}</template></FormSwitch
 		>
 
-		<FormSwitch v-model="profile.showDonateBadges" class="_formBlock"
+		<FormSwitch data-setting-key="showDonateBadges" v-model="profile.showDonateBadges" class="_formBlock"
 			>{{ i18n.ts.showDonateBadges
 			}}<span v-if="showMkkeySettingTips" class="_beta">{{
 				i18n.ts.mkkey
 			}}</span></FormSwitch
 		>
-		<FormInput
+		<FormInput data-setting-key="fixedName"
 			v-if="$i?.fixedName"
 			v-model="profile.fixedName"
 			ref="nameareaEl"

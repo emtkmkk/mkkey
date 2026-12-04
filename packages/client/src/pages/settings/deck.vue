@@ -1,15 +1,15 @@
 <template>
 	<div class="_formRoot">
-		<FormSwitch v-model="navWindow"
+		<FormSwitch data-setting-key="navWindow" v-model="navWindow"
 			>{{ i18n.ts.defaultNavigationBehaviour }}:
 			{{ i18n.ts.openInWindow }}</FormSwitch
 		>
 
-		<FormSwitch v-model="alwaysShowMainColumn" class="_formBlock">{{
+		<FormSwitch data-setting-key="alwaysShowMainColumn" v-model="alwaysShowMainColumn" class="_formBlock">{{
 			i18n.ts._deck.alwaysShowMainColumn
 		}}</FormSwitch>
 
-		<FormRadios v-model="columnAlign" class="_formBlock">
+		<FormRadios data-setting-key="columnAlign" v-model="columnAlign" class="_formBlock">
 			<template #label>{{ i18n.ts._deck.columnAlign }}</template>
 			<option value="left">{{ i18n.ts.left }}</option>
 			<option value="center">{{ i18n.ts.center }}</option>

@@ -1,6 +1,6 @@
 <template>
 	<div class="_formRoot rsljpzjq">
-		<div data-setting-key="darkMode" v-adaptive-border class="rfqxtzch _panel _formBlock">
+		<div data-setting-label="ライト / ダーク" data-setting-key="darkMode" v-adaptive-border class="rfqxtzch _panel _formBlock">
 			<div class="toggle">
 				<div class="toggleWrapper">
 					<input
@@ -27,7 +27,7 @@
 				</div>
 			</div>
 			<div class="sync">
-				<FormSwitch v-model="syncDeviceDarkMode">{{
+				<FormSwitch data-setting-key="syncDeviceDarkMode" v-model="syncDeviceDarkMode">{{
 					i18n.ts.syncDeviceDarkMode
 				}}</FormSwitch>
 				<FormSwitch data-setting-key="enableHotkeyDarkMode" v-model="enableHotkeyDarkMode">{{
@@ -37,7 +37,7 @@
 		</div>
 
 		<div class="selects _formBlock">
-			<FormSelect v-model="lightThemeId" large class="select">
+			<FormSelect data-setting-key="lightThemeId" v-model="lightThemeId" large class="select">
 				<template #label>{{ i18n.ts.themeForLightMode }}</template>
 				<template #prefix
 					><i class="ph-sun ph-bold ph-lg"></i
@@ -71,7 +71,7 @@
 					</option>
 				</optgroup>
 			</FormSelect>
-			<FormSelect v-model="darkThemeId" large class="select">
+			<FormSelect data-setting-key="darkThemeId" v-model="darkThemeId" large class="select">
 				<template #label>{{ i18n.ts.themeForDarkMode }}</template>
 				<template #prefix
 					><i class="ph-moon ph-bold ph-lg"></i
@@ -109,7 +109,7 @@
 
 		<FormSection>
 			<div class="_formLinksGrid">
-				<FormLink to="/settings/theme/manage"
+				<FormLink data-setting-key="themeManage" to="/settings/theme/manage"
 					><template #icon
 						><i
 							class="ph-folder-notch-open ph-bold ph-lg"
@@ -122,14 +122,14 @@
 						><i class="ph-planet ph-bold ph-lg"></i></template
 					>{{ i18n.ts._theme.explore }}</FormLink
 				>
-				<FormLink to="/settings/theme/install"
+				<FormLink data-setting-key="themeInstall" to="/settings/theme/install"
 					><template #icon
 						><i
 							class="ph-download-simple ph-bold ph-lg"
 						></i></template
 					>{{ i18n.ts._theme.install }}</FormLink
 				>
-				<FormLink to="/settings/theme/editor"
+				<FormLink data-setting-key="themeMake" to="/settings/theme/editor"
 					><template #icon
 						><i
 							class="ph-paint-brush-broad ph-bold ph-lg"
@@ -139,10 +139,10 @@
 			</div>
 		</FormSection>
 
-		<FormButton inline class="_formBlock" @click="setWallpaper">{{
+		<FormButton data-setting-key="setWallpaper" inline class="_formBlock" @click="setWallpaper">{{
 			i18n.ts.setWallpaper
 		}}</FormButton>
-		<FormSection v-if="wallpapers.length" class="wallpaperGallerySection">
+		<FormSection data-setting-key="wallpaper" v-if="wallpapers.length" class="wallpaperGallerySection">
 			<template #label>{{ i18n.ts.wallpaper }}</template>
 			<div class="wallpaperGallery">
 				<div

@@ -1,6 +1,6 @@
 <template>
 	<div class="_formRoot">
-		<FormButton class="_formBlock" @click="configure"
+		<FormButton data-setting-key="notificationSetting" class="_formBlock" @click="configure"
 			><template #icon><i class="ph-gear-six ph-bold ph-lg"></i></template
 			>{{ i18n.ts.notificationSetting }}</FormButton
 		>
@@ -21,24 +21,24 @@
 			>
 		</FormSwitch>
 		<FormSection>
-			<ForFormButtonmLink
+			<FormButton data-setting-key="markAsReadAllNotifications"
 				class="_formBlock"
 				@click="readAllNotifications"
-				>{{ i18n.ts.markAsReadAllNotifications }}</ForFormButtonmLink
+				>{{ i18n.ts.markAsReadAllNotifications }}</FormButton
 			>
-			<FormButton class="_formBlock" @click="readAllUnreadNotes">{{
+			<FormButton data-setting-key="markAsReadAllUnreadNotes" class="_formBlock" @click="readAllUnreadNotes">{{
 				i18n.ts.markAsReadAllUnreadNotes
 			}}</FormButton>
-			<FormButton class="_formBlock" @click="readAllMessagingMessages">{{
+			<FormButton data-setting-key="markAsReadAllTalkMessages" class="_formBlock" @click="readAllMessagingMessages">{{
 				i18n.ts.markAsReadAllTalkMessages
 			}}</FormButton>
 		</FormSection>
-		<FormSection>
+		<FormSection data-setting-key="pushNotification">
 			<template #label>{{ i18n.ts.pushNotification }}</template>
 
 			<div class="_gaps_m">
 				<MkPushNotificationAllowButton ref="allowButton" />
-				<FormSwitch data-setting-key="suppressPushWhenForeground" v-model="suppressPushWhenForeground">
+				<FormSwitch data-setting-label="画面を開いている間はこの端末で通知を表示しない" data-setting-key="suppressPushWhenForeground" v-model="suppressPushWhenForeground">
 					<template #label
 						>画面を開いている間はこの端末で通知を表示しない</template
 					>
@@ -74,7 +74,7 @@
 				</div>
 			</div>
 		</FormSection>
-		<FormSection>
+		<FormSection data-setting-key="serviceWorker">
 			<template #label>{{ i18n.ts.serviceWorker }}</template>
 
 			<div class="_gaps_s">
@@ -116,7 +116,7 @@
 			</div>
 		</FormSection>
 		<FormSection>
-			<FormLink to="/settings/webhook" class="_formBlock"
+			<FormLink data-setting-key="webhook" data-setting-label="Webhookによる通知の受け取り設定 (Discordなど)" to="/settings/webhook" class="_formBlock"
 				><template #icon
 					><i class="ph-lightning ph-bold ph-lg"></i></template
 				>Webhookによる通知の受け取り設定 (Discordなど)<span

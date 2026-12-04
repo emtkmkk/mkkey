@@ -1,6 +1,6 @@
 <template>
 	<div class="_formRoot">
-		<FormSelect v-model="lang" class="_formBlock">
+		<FormSelect data-setting-key="lang" v-model="lang" class="_formBlock">
 			<template #label>{{ i18n.ts.uiLanguage }}</template>
 			<option v-for="x in langs" :key="x[0]" :value="x[0]">
 				{{ x[1] }}
@@ -11,7 +11,7 @@
 			i18n.ts.showAds
 		}}</FormSwitch>
 
-		<FormSwitch
+		<FormSwitch data-setting-key="showMiniUpdates"
 			v-if="developer"
 			v-model="showMiniUpdates"
 			class="_formBlock"
@@ -21,7 +21,7 @@
 			}}</span></FormSwitch
 		>
 
-		<FormSwitch
+		<FormSwitch data-setting-key="showAdminUpdates"
 			v-if="$i?.isAdmin"
 			v-model="showAdminUpdates"
 			class="_formBlock"
@@ -35,7 +35,7 @@
 			}}</span></FormSwitch
 		>
 
-		<FormSwitch
+		<FormSwitch data-setting-label="developerOption" data-setting-key="developer"
 			v-if="defaultStore.state.unlockDeveloperSettings"
 			v-model="developer"
 			class="_formBlock"

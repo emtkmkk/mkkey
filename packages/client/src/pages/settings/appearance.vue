@@ -127,7 +127,7 @@
 
                 <FormSection>
                         <template #label>{{ i18n.ts.appearanceFonts }}</template>
-                        <FormRadios v-model="fontSize" class="_formBlock">
+                        <FormRadios data-setting-key="fontSize" v-model="fontSize" class="_formBlock">
                                 <template #label>{{ i18n.ts.fontSize }}</template>
                                 <option value="-5">
                                         <span style="font-size: 0.6875rem">11</span>
@@ -157,7 +157,7 @@
                                         <span style="font-size: 1.3125rem">21</span>
                                 </option>
                         </FormRadios>
-                        <FormSwitch v-model="useSystemFont" class="_formBlock">{{
+                        <FormSwitch data-setting-key="useSystemFont" v-model="useSystemFont" class="_formBlock">{{
                                 i18n.ts.useSystemFont
                         }}</FormSwitch>
                         <FormSwitch data-setting-key="useOsNativeEmojis" v-model="useOsNativeEmojis" class="_formBlock">
@@ -187,7 +187,7 @@
                                         i18n.ts.mkkey
                                 }}</span></FormSwitch
                         >
-                        <FormSwitch
+                        <FormSwitch data-setting-key="includesRandomEsenapaj"
                                 v-if="
                                         includesRandomEsenapaj ||
                                         (customFont === 'esenapaj' && randomCustomFont)
@@ -207,7 +207,7 @@
                         <FormSwitch data-setting-key="squareAvatars" v-model="squareAvatars" class="_formBlock">{{
                                 i18n.ts.squareAvatars
                         }}</FormSwitch>
-                        <FormRadios v-model="avatarSize" class="_formBlock">
+                        <FormRadios data-setting-key="avatarSize" v-model="avatarSize" class="_formBlock">
                                 <template #label
                                         >{{ i18n.ts.avatarSize
                                         }}<span v-if="showMkkeySettingTips" class="_beta">{{
@@ -293,7 +293,7 @@
                                         i18n.ts.mkkey
                                 }}</span></FormSwitch
                         >
-                        <FormSwitch
+                        <FormSwitch data-setting-key="developerTicker"
                                 v-if="developer"
                                 v-model="developerTicker"
                                 class="_formBlock"

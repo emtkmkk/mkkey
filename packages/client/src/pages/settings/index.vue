@@ -30,7 +30,7 @@
 						v-if="!(narrow && currentPage?.route.name == null)"
 						class="main"
 					>
-						<div class="bkzroven">
+						<div class="bkzroven" @contextmenu="onSettingContextMenu">
 							<RouterView />
 						</div>
 					</section>
@@ -47,7 +47,9 @@
  * 設定画面の親レイアウト。左ナビと子ページの {@link RouterView} を表示する。
  *
  * @remarks
- * NOTE: 設定検索（mkkey-settings）から `?setting=` で遷移したとき、該当項目へ自動スクロールする。
+ * NOTE: 設定検索（mkkey-settings）や貼られたリンクから `?setting=` で開いたとき、該当項目へ自動スクロールする。
+ * NOTE: `data-setting-key` が付いた項目を右クリック（Android では長押し）すると、その項目へのリンクをコピーできる。
+ * iOS の Safari は長押しで `contextmenu` を出さないため、iOS では設定検索の結果一覧のコピーボタンを使う。
  *
  * @public
  */
@@ -77,6 +79,12 @@ import {
 import * as os from "@/os";
 import { defaultStore } from "@/store";
 import { scrollElementIntoViewWithStickyTop } from "@/scripts/scroll";
+import { copySettingLink } from "@/scripts/setting-link";
+import {
+	findSettingEntry,
+	settingEntryLabel,
+	settingLabelFor,
+} from "@/scripts/setting-index";
 
 const indexInfo = {
 	title: i18n.ts.settings,
@@ -410,6 +418,8 @@ let settingHighlightTimer: ReturnType<typeof setTimeout> | null = null;
 function isSettingSearchLinkBlock(block: HTMLElement): boolean {
 	return (
 		block.classList.contains("ffcbddfc") ||
+		// 結果の行（リンク + コピーボタン）を包んだ要素
+		block.querySelector(":scope > .ffcbddfc") != null ||
 		block.querySelector(":scope > a.main._button, :scope > .main._button") !=
 			null
 	);
@@ -436,17 +446,18 @@ function isElementVisibleForScroll(element: HTMLElement): boolean {
  *
  * @param mainEl - `.main .bkzroven` 要素
  * @param settingKey - {@link defaultStore} の設定キー
- * @param labelText - `i18n.ts[settingKey]` の表示文言
+ * @param labelText - `i18n.ts[settingKey]` の表示文言。文言の無いキー（`reactions2` など）は `undefined`
  * @returns 見つかった要素。無ければ `null`
  * @remarks
  * `data-setting-key` による完全一致を優先し、移行中の項目だけ表示文言へフォールバックする。
+ * 文言の無いキーは `data-setting-key` でしか探さない。
  * キーに一致する要素が非表示の場合も文言検索へ戻さず、親の `FormSection` を誤って強調しない。
  * @internal
  */
 function findSettingBlockInMain(
 	mainEl: HTMLElement,
 	settingKey: string,
-	labelText: string,
+	labelText: string | undefined,
 ): HTMLElement | null {
 	const keyedBlocks = mainEl.querySelectorAll<HTMLElement>(
 		`[data-setting-key="${CSS.escape(settingKey)}"]`,
@@ -456,7 +467,7 @@ function findSettingBlockInMain(
 			return block;
 		}
 	}
-	if (keyedBlocks.length > 0) {
+	if (keyedBlocks.length > 0 || !labelText) {
 		return null;
 	}
 
@@ -506,12 +517,37 @@ function scrollToSettingBlock(block: HTMLElement): void {
 }
 
 /**
+ * 設定項目の外側にある、畳まれたフォルダ（`components/form/folder.vue`）を開く
+ *
+ * @param mainEl - `.main .bkzroven` 要素
+ * @param parentKeys - 外側の設定キー（外から順。ビルド時の一覧 `virtual:setting-index` の `parents`）
+ * @remarks
+ * フォルダは開くまで中身を描画しないので、外から 1 段ずつ開く（内側は次の試行で開く）。
+ * フォルダ以外（パネルなど）の外側は何もしない。
+ * @internal
+ */
+function openSettingParents(mainEl: HTMLElement, parentKeys: string[]): void {
+	for (const parentKey of parentKeys) {
+		const parent = mainEl.querySelector<HTMLElement>(
+			`[data-setting-key="${CSS.escape(parentKey)}"]`,
+		);
+		if (parent == null) return;
+		// NB: FormFolder の根元の class。開いていると `opened` が付く
+		if (parent.classList.contains("dwzlatin") && !parent.classList.contains("opened")) {
+			parent.querySelector<HTMLElement>(":scope > .header")?.click();
+			return;
+		}
+	}
+}
+
+/**
  * URL の `?setting=` クエリに応じて、該当設定項目へスクロールする
  *
  * @remarks
  * - 検索対象は表示中の子ページ（`.main .bkzroven`）のみ
  * - 非同期描画・ルータのスクロール復元に備え、短い遅延で複数回試行する
- * - 各項目に `data-setting` は無く、表示文言で `_formBlock` を特定する（将来 `data-setting` 化の余地あり）
+ * - `data-setting-key` で項目を特定し、まだ付いていない項目だけ表示文言で `_formBlock` を探す
+ * - 畳まれたフォルダの中の項目は、外側のフォルダを開いてから探す（{@link openSettingParents}）
  *
  * @internal
  */
@@ -530,8 +566,11 @@ function scrollToSettingFromQuery(): void {
 
 	if (!key) return;
 
-	const labelText = i18n.ts[key] as unknown as string | undefined;
-	if (!labelText) return;
+	// NOTE: 文言の無いキー（`reactions2` など）でも `data-setting-key` で探せるので、文言が無くても続ける
+	const entry = findSettingEntry(currentPath, key);
+	const labelText = entry
+		? settingEntryLabel(entry)
+		: (i18n.ts[key] as unknown as string | undefined);
 
 	const retryToken = ++scrollToSettingRetryToken;
 
@@ -545,7 +584,10 @@ function scrollToSettingFromQuery(): void {
 		const block = findSettingBlockInMain(mainEl, key, labelText);
 		if (block) {
 			scrollToSettingBlock(block);
+			return;
 		}
+		// 畳まれたフォルダの中の項目は描画されていないので、外側を開いて次の試行で探す
+		openSettingParents(mainEl, entry?.parents ?? []);
 	};
 
 	void nextTick(() => {
@@ -553,6 +595,48 @@ function scrollToSettingFromQuery(): void {
 			window.setTimeout(attemptScroll, delayMs);
 		}
 	});
+}
+
+//#endregion
+
+//#region 設定へのリンクのコピー
+
+/**
+ * 設定項目の右クリック（長押し）で「この設定へのリンクをコピー」を出す
+ *
+ * @param ev - `contextmenu` イベント
+ * @remarks
+ * - 対象は `data-setting-key` が付いた項目の中だけ。それ以外はブラウザのメニューのまま
+ * - 入力欄の中ではブラウザのメニュー（貼り付けなど）を優先する
+ * - 中のリンク（MkA）が自分のメニューを出したとき（`defaultPrevented`）は重ねて出さない
+ * @internal
+ */
+function onSettingContextMenu(ev: MouseEvent): void {
+	if (ev.defaultPrevented) return;
+	if (!(ev.target instanceof Element)) return;
+	if (ev.target.closest("input, textarea, [contenteditable]")) return;
+
+	const block = ev.target.closest<HTMLElement>("[data-setting-key]");
+	const settingKey = block?.dataset.settingKey;
+	if (!block || !settingKey) return;
+
+	const pagePath = router.getCurrentPath();
+	const label = settingLabelFor(pagePath, settingKey);
+	os.contextMenu(
+		[
+			// 何の設定のリンクかが分かるよう、文言があれば見出しに出す
+			...(label ? [{ type: "label" as const, text: label }] : []),
+			{
+				icon: "ph-link-simple ph-bold ph-lg",
+				text: i18n.ts.copySettingLink,
+				action: () => {
+					copySettingLink(pagePath, settingKey);
+					highlightSettingBlock(block);
+				},
+			},
+		],
+		ev,
+	);
 }
 
 //#endregion

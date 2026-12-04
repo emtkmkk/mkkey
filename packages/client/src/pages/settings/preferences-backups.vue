@@ -9,7 +9,7 @@
 			}}</MkButton>
 		</div>
 		<div>
-			<FormSwitch v-model="autoSaveBackup" class="_formBlock">{{
+			<FormSwitch data-setting-key="autoSaveBackup" v-model="autoSaveBackup" class="_formBlock">{{
 				i18n.ts.autoSaveBackup
 			}}</FormSwitch>
 			<FormInput data-setting-key="autoSaveDeviceName" v-model="autoSaveDeviceName" class="_formBlock">

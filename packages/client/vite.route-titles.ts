@@ -21,6 +21,7 @@
  * 出力
  * - `virtual:route-titles`（アプリ用）：画面名は言語のキーのまま（見る人の言語で表示するため）
  * - `route-titles.json`（サーバー用。ビルドの出力先に置く）：日本語の文字に直したものと、設定項目の名前
+ *   （設定項目の名前は `vite.setting-index.ts` の一覧から、ページごとに作る）
  *
  * @internal
  */
@@ -28,6 +29,7 @@ import * as fs from "fs";
 import * as path from "path";
 import ts from "typescript";
 import type { Plugin } from "vite";
+import { buildSettingIndex, settingLabelJa } from "./vite.setting-index";
 
 /** 画面名（言語のキーか、そのままの文字。文字には `{param}` を書ける） */
 export type RouteLinkTitle = { key?: string; text?: string };
@@ -51,7 +53,7 @@ const RESOLVED_VIRTUAL_ID = `\0${VIRTUAL_ID}`;
 
 // #region router.ts の読み取り
 
-type RawRoute = {
+export type RawRoute = {
 	path: string;
 	file: string | null;
 	linkTitle: RouteLinkTitle | null;
@@ -149,7 +151,7 @@ function readRoutes(arr: ts.ArrayLiteralExpression): RawRoute[] {
  * @param routerFile - router.ts の場所
  * @returns ルートの一覧
  */
-function readRouterFile(routerFile: string): RawRoute[] {
+export function readRouterFile(routerFile: string): RawRoute[] {
 	const sf = ts.createSourceFile(routerFile, fs.readFileSync(routerFile, "utf8"), ts.ScriptTarget.Latest, true);
 	let routes: RawRoute[] = [];
 	sf.forEachChild((n) => {
@@ -190,21 +192,6 @@ function readPageTitle(file: string): RouteLinkTitle | null {
 	const text = expr.match(/^"([^"]*)"$/);
 	if (text) return { text: text[1] };
 	return null;
-}
-
-/**
- * 設定の画面から、設定項目のキー（`data-setting-key`）を集める。
- *
- * @param dir - 設定の画面の置き場
- * @returns 設定項目のキー
- */
-function collectSettingKeys(dir: string): string[] {
-	const keys = new Set<string>();
-	for (const f of fs.readdirSync(dir)) {
-		if (!f.endsWith(".vue")) continue;
-		for (const m of fs.readFileSync(path.join(dir, f), "utf8").matchAll(/data-setting-key="(\w+)"/g)) keys.add(m[1]);
-	}
-	return [...keys];
 }
 
 // #endregion
@@ -268,11 +255,13 @@ export default function routeTitles(opts: { srcDir: string; ja: Record<string, u
 		},
 		generateBundle() {
 			const entries = build();
-			const settingLabels = Object.fromEntries(
-				collectSettingKeys(path.join(opts.srcDir, "pages/settings"))
-					.map((k) => [k, opts.ja[k]])
-					.filter(([, v]) => typeof v === "string"),
-			);
+			// 設定ページのパス → 設定キー → 名前
+			const settingLabels: Record<string, Record<string, string>> = {};
+			for (const e of buildSettingIndex(opts.srcDir, opts.ja).entries) {
+				const label = settingLabelJa(e, opts.ja);
+				if (label == null) continue;
+				(settingLabels[e.page] ??= {})[e.key] = label;
+			}
 			this.emitFile({
 				type: "asset",
 				fileName: "route-titles.json",

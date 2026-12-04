@@ -1,6 +1,6 @@
 <template>
 	<div class="_formRoot">
-		<FormSection class="_formBlock">
+		<FormSection data-setting-key="password" class="_formBlock">
 			<template #label>{{ i18n.ts.password }}</template>
 			<FormSlot>
 				<FormButton primary @click="change()">{{
@@ -9,12 +9,12 @@
 			</FormSlot>
 		</FormSection>
 
-		<FormSection class="_formBlock">
+		<FormSection data-setting-key="twoStepAuthentication" class="_formBlock">
 			<template #label>{{ i18n.ts.twoStepAuthentication }}</template>
 			<X2fa />
 		</FormSection>
 
-		<FormSection class="_formBlock">
+		<FormSection data-setting-key="signinHistory" class="_formBlock">
 			<template #label>{{ i18n.ts.signinHistory }}</template>
 			<MkPagination :pagination="pagination" disable-auto-load>
 				<template #empty>
@@ -47,7 +47,7 @@
 
 		<FormSection class="_formBlock">
 			<FormSlot>
-				<FormButton danger @click="regenerateToken"
+				<FormButton data-setting-key="regenerateLoginToken" danger @click="regenerateToken"
 					><i class="ph-arrows-clockwise ph-bold ph-lg"></i>
 					{{ i18n.ts.regenerateLoginToken }}</FormButton
 				>

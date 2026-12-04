@@ -1,6 +1,6 @@
 <template>
 	<div class="_formRoot">
-		<FormSwitch
+		<FormSwitch data-setting-key="injectFeaturedNote"
 			v-model="$i.injectFeaturedNote"
 			class="_formBlock"
 			@update:modelValue="onChangeInjectFeaturedNote"
@@ -12,16 +12,16 @@
 	<FormSwitch v-model="reportError" class="_formBlock">{{ i18n.ts.sendErrorReports }}<template #caption>{{ i18n.ts.sendErrorReportsDescription }}</template></FormSwitch>
 	-->
 
-		<FormLink to="/settings/account-info" class="_formBlock">{{
+		<FormLink data-setting-key="accountInfo" to="/settings/account-info" class="_formBlock">{{
 			i18n.ts.accountInfo
 		}}</FormLink>
 
-		<FormLink to="/registry" class="_formBlock"
+		<FormLink data-setting-key="registry" to="/registry" class="_formBlock"
 			><template #icon><i class="ph-gear-six ph-bold ph-lg"></i></template
 			>{{ i18n.ts.registry }}</FormLink
 		>
 
-		<FormLink to="/settings/delete-account" class="_formBlock"
+		<FormLink data-setting-key="closeAccount" to="/settings/delete-account" class="_formBlock"
 			><template #icon><i class="ph-warning ph-bold ph-lg"></i></template
 			>{{ i18n.ts.closeAccount }}</FormLink
 		>

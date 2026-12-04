@@ -1,6 +1,6 @@
 <template>
 	<div class="_formRoot">
-		<FormRange
+		<FormRange data-setting-key="masterVolume"
 			v-model="masterVolume"
 			:min="0"
 			:max="1"
@@ -17,7 +17,7 @@
 			<template #label>{{ i18n.ts.useSoundOnlyWhenActive }}</template>
 		</MkSwitch>
 
-		<FormSection>
+		<FormSection data-setting-key="sounds">
 			<template #label>{{ i18n.ts.sounds }}</template>
 			<FormFolder
 				v-for="type in Object.keys(sounds)"

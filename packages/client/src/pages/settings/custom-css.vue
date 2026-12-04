@@ -3,7 +3,7 @@
 		<FormInfo warn class="_formBlock">{{ i18n.ts.customCssWarn }}</FormInfo>
 
 		<div class="_formBlock">
-			<MkButton inline primary @click="addSnippet">
+			<MkButton data-setting-key="addCssSnippet" inline primary @click="addSnippet">
 				<i class="ph-plus ph-bold ph-lg"></i>
 				{{ i18n.ts._cssSnippet.add }}
 			</MkButton>

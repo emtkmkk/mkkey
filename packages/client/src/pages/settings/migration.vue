@@ -2,7 +2,7 @@
 	<div class="_formRoot">
 		<FormSection>
 			<template #label>{{ i18n.ts.moveTo }}</template>
-			<FormInput v-model="moveToAccount" class="_formBlock">
+			<FormInput data-setting-key="moveToAccount" v-model="moveToAccount" class="_formBlock">
 				<template #prefix
 					><i class="ph-airplane-takeoff ph-bold ph-lg"></i
 				></template>
@@ -16,7 +16,7 @@
 
 		<FormSection>
 			<template #label>{{ i18n.ts.moveFrom }}</template>
-			<FormInput v-model="accountAlias" class="_formBlock">
+			<FormInput data-setting-key="accountAlias" v-model="accountAlias" class="_formBlock">
 				<template #prefix
 					><i class="ph-airplane-landing ph-bold ph-lg"></i
 				></template>

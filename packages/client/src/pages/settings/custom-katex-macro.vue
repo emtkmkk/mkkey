@@ -4,7 +4,7 @@
 			i18n.ts.customKaTeXMacroDescription
 		}}</FormInfo>
 
-		<FormTextarea
+		<FormTextarea data-setting-key="localCustomKaTeXMacro"
 			v-model="localCustomKaTeXMacro"
 			manual-save
 			tall

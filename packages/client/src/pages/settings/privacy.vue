@@ -1,6 +1,6 @@
 <template>
 	<div class="_formRoot">
-		<FormSwitch
+		<FormSwitch data-setting-key="isLocked"
 			v-model="isLocked"
 			:disabled="isRemoteLocked"
 			class="_formBlock"
@@ -10,7 +10,7 @@
 				i18n.ts.lockedAccountInfo
 			}}</template></FormSwitch
 		>
-		<FormSwitch
+		<FormSwitch data-setting-key="isRemoteLocked"
 			v-model="isRemoteLocked"
 			:disabled="!(!isLocked && !blockPostNotLocal)"
 			class="_formBlock"
@@ -23,14 +23,14 @@
 				i18n.ts.lockedAccountToRemoteInfo
 			}}</template></FormSwitch
 		>
-		<FormSwitch
+		<FormSwitch data-setting-key="autoAcceptFollowed"
 			:disabled="!(isLocked || isRemoteLocked || blockPostNotLocal)"
 			v-model="autoAcceptFollowed"
 			class="_formBlock"
 			@update:modelValue="save()"
 			>{{ i18n.ts.autoAcceptFollowed }}</FormSwitch
 		>
-		<FormSwitch
+		<FormSwitch data-setting-key="isSilentLocked"
 			:disabled="!(isLocked || isRemoteLocked || blockPostNotLocal)"
 			v-model="isSilentLocked"
 			class="_formBlock"
@@ -45,7 +45,7 @@
 		>
 
 		<FormSection>
-			<FormSwitch
+			<FormSwitch data-setting-key="blockPostPublic"
 				v-model="blockPostPublic"
 				:disabled="instance.disableLocalTimeline"
 				class="_formBlock"
@@ -58,7 +58,7 @@
 					i18n.ts.blockPostPublicDescription
 				}}</template></FormSwitch
 			>
-			<FormSwitch
+			<FormSwitch data-setting-key="blockPostHome"
 				v-model="blockPostHome"
 				class="_formBlock"
 				@update:modelValue="save()"
@@ -70,7 +70,7 @@
 					i18n.ts.blockPostHomeDescription
 				}}</template></FormSwitch
 			>
-			<FormSwitch
+			<FormSwitch data-setting-key="blockPostNotLocal"
 				v-model="blockPostNotLocal"
 				class="_formBlock"
 				@update:modelValue="save()"
@@ -82,7 +82,7 @@
 					i18n.ts.blockPostNotLocalDescription
 				}}</template></FormSwitch
 			>
-			<FormSwitch
+			<FormSwitch data-setting-key="blockPostNotLocalPublic"
 				v-model="blockPostNotLocalPublic"
 				:disabled="!blockPostNotLocal"
 				class="_formBlock"
@@ -97,7 +97,7 @@
 			>
 		</FormSection>
 
-		<FormSwitch
+		<FormSwitch data-setting-key="publicReactions"
 			v-model="publicReactions"
 			class="_formBlock"
 			@update:modelValue="save()"
@@ -108,7 +108,7 @@
 			}}</template>
 		</FormSwitch>
 
-		<FormSwitch
+		<FormSwitch data-setting-key="isPublicLikeList"
 			v-if="false"
 			v-model="isPublicLikeList"
 			class="_formBlock"
@@ -120,7 +120,7 @@
 			}}</template>
 		</FormSwitch>
 
-		<FormSelect
+		<FormSelect data-setting-key="ffVisibility"
 			v-model="ffVisibility"
 			class="_formBlock"
 			@update:modelValue="save()"
@@ -134,7 +134,7 @@
 			<template #caption>{{ i18n.ts.ffVisibilityDescription }}</template>
 		</FormSelect>
 
-		<FormSwitch
+		<FormSwitch data-setting-key="noCrawle"
 			v-model="noCrawle"
 			class="_formBlock"
 			@update:modelValue="save()"
@@ -142,14 +142,14 @@
 			{{ i18n.ts.noCrawle }}
 			<template #caption>{{ i18n.ts.noCrawleDescription }}</template>
 		</FormSwitch>
-		<FormSwitch v-model="preventAiLearning" @update:model-value="save()">
+		<FormSwitch data-setting-key="preventAiLearning" v-model="preventAiLearning" @update:model-value="save()">
 			{{ i18n.ts.preventAiLearning
 			}}<span class="_beta">{{ i18n.ts.beta }}</span>
 			<template #caption>{{
 				i18n.ts.preventAiLearningDescription
 			}}</template>
 		</FormSwitch>
-		<FormSwitch
+		<FormSwitch data-setting-key="isExplorable"
 			v-model="isExplorable"
 			class="_formBlock"
 			@update:modelValue="save()"
@@ -159,7 +159,7 @@
 				i18n.ts.makeExplorableDescription
 			}}</template>
 		</FormSwitch>
-		<FormSwitch
+		<FormSwitch data-setting-key="isRemoteBlockExplorable"
 			v-model="isRemoteBlockExplorable"
 			:disabled="!isExplorable"
 			class="_formBlock"
@@ -181,7 +181,7 @@
 				@update:modelValue="save()"
 				>{{ i18n.ts.rememberNoteVisibility }}</FormSwitch
 			>
-			<FormFolder v-if="!rememberNoteVisibility" class="_formBlock">
+			<FormFolder data-setting-key="defaultNoteVisibilityFolder" v-if="!rememberNoteVisibility" class="_formBlock">
 				<template #label>{{ i18n.ts.defaultNoteVisibility }}</template>
 				<template v-if="defaultNoteVisibility === 'public'" #suffix>{{
 					i18n.ts._visibility.public
@@ -219,7 +219,7 @@
 					class="_formBlock"
 					>{{ i18n.ts._visibility.localAndFollower }}</FormSwitch
 				>
-				<FormSwitch v-model="defaultNoteLocalOnly" class="_formBlock">{{
+				<FormSwitch data-setting-key="defaultNoteLocalOnly" v-model="defaultNoteLocalOnly" class="_formBlock">{{
 					i18n.ts._visibility.localOnlyChannel
 				}}</FormSwitch>
 				<br />
@@ -230,7 +230,7 @@
 				>
 			</FormFolder>
 
-			<FormFolder class="_formBlock">
+			<FormFolder data-setting-key="secondPostButtonFolder" class="_formBlock">
 				<template #label>{{ i18n.ts.secondPostButton }}</template>
 				<template v-if="secondPostButton == false" #suffix>{{
 					i18n.ts.buttonNone
@@ -348,7 +348,7 @@
 					</option>
 				</FormSelect>
 			</FormFolder>
-			<FormFolder v-if="secondPostButton" class="_formBlock">
+			<FormFolder data-setting-key="thirdPostButtonFolder" v-if="secondPostButton" class="_formBlock">
 				<template #label>{{ i18n.ts.thirdPostButton }}</template>
 				<template v-if="thirdPostButton == false" #suffix>{{
 					i18n.ts.buttonNone
@@ -457,7 +457,7 @@
 					</option>
 				</FormSelect>
 			</FormFolder>
-			<FormFolder
+			<FormFolder data-setting-key="fourthPostButtonFolder"
 				v-if="secondPostButton && thirdPostButton"
 				class="_formBlock"
 			>
@@ -569,7 +569,7 @@
 					</option>
 				</FormSelect>
 			</FormFolder>
-			<FormFolder
+			<FormFolder data-setting-key="fifthPostButtonFolder"
 				v-if="secondPostButton && thirdPostButton && fourthPostButton"
 				class="_formBlock"
 			>

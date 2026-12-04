@@ -111,7 +111,7 @@
 			<FormSwitch data-setting-key="alwaysInputFilename" v-model="alwaysInputFilename" class="_formBlock">
 				<template #label>{{ i18n.ts.alwaysInputFilename }}</template>
 			</FormSwitch>
-			<FormSwitch
+			<FormSwitch data-setting-key="alwaysMarkNsfw"
 				v-model="alwaysMarkNsfw"
 				class="_formBlock"
 				@update:modelValue="saveProfile()"
@@ -122,7 +122,7 @@
 			><span v-if="showMkkeySettingTips" class="_beta">{{
 				i18n.ts.mkkey
 			}}</span>
-			<FormSwitch
+			<FormSwitch data-setting-key="autoSensitive"
 				v-model="autoSensitive"
 				class="_formBlock"
 				@update:modelValue="saveProfile()"

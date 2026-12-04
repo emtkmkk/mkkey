@@ -17,7 +17,7 @@
 				<MkInfo class="_formBlock">{{
 					i18n.ts._wordMute.softDescription
 				}}</MkInfo>
-                                <FormTextarea v-model="softMutedWords" class="_formBlock">
+                                <FormTextarea data-setting-label="ワードミュート（ソフト）" data-setting-key="softMutedWords" v-model="softMutedWords" class="_formBlock">
                                         <span>{{ i18n.ts._wordMute.muteWords }}</span>
                                         <template #caption
                                                 >{{ i18n.ts._wordMute.muteWordsDescription }}<br />{{
@@ -53,7 +53,7 @@
 					>{{ i18n.ts._wordMute.hardDescription }}
 					{{ i18n.ts.reflectMayTakeTime }}</MkInfo
 				>
-                                <FormTextarea v-model="hardMutedWords" class="_formBlock">
+                                <FormTextarea data-setting-label="ワードミュート（ハード）" data-setting-key="hardMutedWords" v-model="hardMutedWords" class="_formBlock">
                                         <span>{{ i18n.ts._wordMute.muteWords }}</span>
                                         <template #caption
                                                 >{{ i18n.ts._wordMute.muteWordsDescription }}<br />{{
@@ -78,7 +78,7 @@
 						i18n.ts.mkkey
 					}}</span></MkInfo
 				>
-                                <FormTextarea data-setting-key="reactionMutedWords" v-model="reactionMutedWords" class="_formBlock">
+                                <FormTextarea data-setting-label="絵文字ミュート（ソフト）" data-setting-key="reactionMutedWords" v-model="reactionMutedWords" class="_formBlock">
                                         <span>{{ i18n.ts._wordMute.muteWords }}</span>
                                         <template #caption
                                                 >{{ i18n.ts._wordMute.reactionMuteWordsDescription
@@ -107,7 +107,7 @@
 					>{{ i18n.ts._wordMute.emojiMutesHardDescription }}
 					{{ i18n.ts.reflectMayTakeTime }}</MkInfo
 				>
-				<FormTextarea
+				<FormTextarea data-setting-label="絵文字ミュート（ハード）" data-setting-key="reactionHardMutedWords"
 					v-model="reactionHardMutedWords"
 					class="_formBlock"
 				>
@@ -118,7 +118,7 @@
 						}}</template
 					>
 				</FormTextarea>
-				<FormSwitch v-model="rejectMuteReaction" class="_formBlock"
+				<FormSwitch data-setting-key="rejectMuteReaction" v-model="rejectMuteReaction" class="_formBlock"
 					>{{ i18n.ts.rejectMuteReaction
 					}}<span v-if="showMkkeySettingTips" class="_beta">{{
 						i18n.ts.mkkey

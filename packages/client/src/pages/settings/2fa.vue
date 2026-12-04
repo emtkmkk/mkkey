@@ -35,7 +35,7 @@
 				</div>
 			</div>
 
-			<MkSwitch
+			<MkSwitch data-setting-key="usePasswordLessLogin"
 				v-if="$i.securityKeysList.length > 0"
 				v-model="usePasswordLessLogin"
 				@update:modelValue="updatePasswordLessLogin"

@@ -44,7 +44,7 @@
                                         i18n.ts.mkkey
                                 }}</span></FormSwitch
                         >
-                        <FormSwitch
+                        <FormSwitch data-setting-key="enabledSpecifiedCc"
                                 v-if="developer && $i?.canInvite"
                                 v-model="enabledSpecifiedCc"
                                 class="_formBlock"
@@ -92,7 +92,7 @@
                                         i18n.ts.mkkey
                                 }}</span></FormSwitch
                         >
-                        <FormSwitch v-model="usePickerSizePostForm" class="_formBlock">
+                        <FormSwitch data-setting-key="usePickerSizePostForm" v-model="usePickerSizePostForm" class="_formBlock">
                                 {{ i18n.ts.usePickerSizePostForm
                                 }}<span v-if="showMkkeySettingTips" class="_beta">{{
                                         i18n.ts.mkkey

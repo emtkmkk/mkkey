@@ -40,7 +40,7 @@
 					i18n.ts.mkkey
 				}}</span></FormSwitch
 			>
-			<FormFolder v-if="powerMode" class="_formBlock">
+			<FormFolder data-setting-key="powerModeOptionFolder" v-if="powerMode" class="_formBlock">
 				<template #label>{{ i18n.ts.powerModeOption }}</template>
 				<FormRange data-setting-key="powerModeParticleCount"
 					v-if="powerMode"
@@ -155,7 +155,7 @@
 					i18n.ts.mkkey
 				}}</span></template
 			>
-			<FormSwitch
+			<FormSwitch data-setting-key="disableNyaise"
 				v-model="disableNyaise"
 				class="_formBlock"
 				@update:modelValue="update()"
@@ -292,7 +292,7 @@
 				v-if="enableEmojiReplace"
 				style="border-radius: 0.375rem"
 			>
-				<XDraggable data-setting-key="allEmojiReplace"
+				<XDraggable data-setting-label="emojiReplace" data-setting-key="allEmojiReplace"
 					v-model="allEmojiReplace"
 					class="zoaiodol"
 					:item-key="(item) => item"

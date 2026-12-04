@@ -20,7 +20,10 @@ const table: RouteTitleTable = {
 		{ path: "/registry/keys/system/:path(*)?", title: "レジストリ", parents: [] },
 		{ path: "/emoji_dialog/:emoji", title: null, parents: [], kind: "emoji" },
 	],
-	settingLabels: { reactedRenoteHidden: "リアクションしたリノートを隠す" },
+	settingLabels: {
+		"/settings/timeline": { reactedRenoteHidden: "リアクションしたリノートを隠す" },
+		"/settings/general": { lang: "UIの表示言語" },
+	},
 };
 
 describe("route-title", () => {
@@ -75,6 +78,13 @@ describe("route-title", () => {
 
 		it("境界値：末尾の / があっても同じ画面になる", () => {
 			assert.deepStrictEqual(resolveRouteTitle(table, "/settings/"), { kind: "page", label: "設定" });
+		});
+
+		it("異常系：別のページの設定項目のキーは付けない", () => {
+			assert.deepStrictEqual(resolveRouteTitle(table, "/settings/timeline", "?setting=lang"), {
+				kind: "page",
+				label: "設定 > タイムライン",
+			});
 		});
 
 		it("異常系：知らない設定項目のキーは付けない", () => {

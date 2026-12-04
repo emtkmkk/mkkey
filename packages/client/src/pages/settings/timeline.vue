@@ -37,7 +37,7 @@
 					i18n.ts.mkkey
 				}}</span></FormSwitch
 			>
-			<FormSwitch
+			<FormSwitch data-setting-key="blockPostPublic"
 				v-model="blockPostPublic"
 				v-if="hiddenLTL"
 				class="_formBlock"
@@ -74,7 +74,7 @@
 				</option>
 				<option value="hidden">{{ i18n.ts.hidden }}</option>
 			</FormSelect>
-			<FormInput
+			<FormInput data-setting-key="thirdTimelineListId"
 				v-if="['list', 'antenna'].includes(thirdTimelineType)"
 				v-model="thirdTimelineListId"
 				class="_formBlock"
@@ -193,7 +193,7 @@
 					i18n.ts.mkkey
 				}}</span></FormSwitch
 			>
-			<FormSwitch
+			<FormSwitch data-setting-key="localShowRenote"
 				v-model="localShowRenote"
 				class="_formBlock"
 				@update:modelValue="save()"
@@ -202,7 +202,7 @@
 					i18n.ts.mkkey
 				}}</span></FormSwitch
 			>
-			<FormSwitch
+			<FormSwitch data-setting-key="remoteShowRenote"
 				v-model="remoteShowRenote"
 				class="_formBlock"
 				@update:modelValue="save()"
@@ -211,7 +211,7 @@
 					i18n.ts.mkkey
 				}}</span></FormSwitch
 			>
-			<FormSwitch
+			<FormSwitch data-setting-key="showSelfRenoteToHome"
 				v-model="showSelfRenoteToHome"
 				class="_formBlock"
 				@update:modelValue="save()"
@@ -220,7 +220,7 @@
 					i18n.ts.mkkey
 				}}</span></FormSwitch
 			>
-			<FormSwitch
+			<FormSwitch data-setting-key="showTimelineReplies"
 				v-model="showTimelineReplies"
 				class="_formBlock"
 				@update:modelValue="save()"
@@ -229,13 +229,13 @@
 					>{{ i18n.ts.flagShowTimelineRepliesDescription }}
 					{{ i18n.ts.reflectMayTakeTime }}</template
 				></FormSwitch>
-			<FormSwitch
+			<FormSwitch data-setting-key="showWarnedUsersInPublicTimeline"
 				v-model="showWarnedUsersInPublicTimeline"
 				class="_formBlock"
 				@update:modelValue="saveModerationTimelinePrefs()"
 				>{{ i18n.ts.showWarnedUsersInPublicTimeline
 				}}</FormSwitch>
-			<FormSwitch
+			<FormSwitch data-setting-key="receiveReactionsFromNonFollowedWarnedUsers"
 				v-model="receiveReactionsFromNonFollowedWarnedUsers"
 				class="_formBlock"
 				@update:modelValue="saveModerationTimelinePrefs()"

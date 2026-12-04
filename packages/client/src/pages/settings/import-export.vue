@@ -1,6 +1,6 @@
 <template>
 	<div class="_formRoot">
-		<FormSection>
+		<FormSection data-setting-key="emojiDeckList">
 			<template #label
 				>{{ i18n.ts._exportOrImport.emojiDeckList
 				}}<span
@@ -220,7 +220,7 @@
 				>
 			</FormFolder>
 		</FormSection>
-		<FormSection>
+		<FormSection data-setting-key="allNotes">
 			<template #label>{{ i18n.ts._exportOrImport.allNotes }}</template>
 			<FormFolder>
 				<template #label>{{ i18n.ts.export }}</template>
@@ -260,7 +260,7 @@
 				>
 			</FormFolder>
 		</FormSection>
-		<FormSection>
+		<FormSection data-setting-key="followingList">
 			<template #label>{{
 				i18n.ts._exportOrImport.followingList
 			}}</template>
@@ -299,7 +299,7 @@
 				>
 			</FormFolder>
 		</FormSection>
-		<FormSection>
+		<FormSection data-setting-key="userLists">
 			<template #label>{{ i18n.ts._exportOrImport.userLists }}</template>
 			<FormFolder class="_formBlock">
 				<template #label>{{ i18n.ts.export }}</template>
@@ -330,7 +330,7 @@
 				>
 			</FormFolder>
 		</FormSection>
-		<FormSection>
+		<FormSection data-setting-key="muteList">
 			<template #label>{{ i18n.ts._exportOrImport.muteList }}</template>
 			<FormFolder class="_formBlock">
 				<template #label>{{ i18n.ts.export }}</template>
@@ -361,7 +361,7 @@
 				>
 			</FormFolder>
 		</FormSection>
-		<FormSection>
+		<FormSection data-setting-key="blockingList">
 			<template #label>{{
 				i18n.ts._exportOrImport.blockingList
 			}}</template>

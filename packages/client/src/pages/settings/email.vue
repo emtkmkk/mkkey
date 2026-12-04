@@ -2,7 +2,7 @@
 	<div class="_formRoot">
 		<FormSection>
 			<template #label>{{ i18n.ts.emailAddress }}</template>
-			<FormInput v-model="emailAddress" type="email" manual-save>
+			<FormInput data-setting-label="emailAddress" data-setting-key="emailAddress" v-model="emailAddress" type="email" manual-save>
 				<template #prefix
 					><i class="ph-envelope-simple-open ph-bold ph-lg"></i
 				></template>
@@ -22,14 +22,14 @@
 		</FormSection>
 
 		<FormSection>
-			<FormSwitch
+			<FormSwitch data-setting-key="receiveAnnouncementEmail"
 				:model-value="$i.receiveAnnouncementEmail"
 				@update:modelValue="onChangeReceiveAnnouncementEmail"
 				class="_formBlock"
 			>
 				{{ i18n.ts.receiveAnnouncementFromInstance }}
 			</FormSwitch>
-			<FormSwitch
+			<FormSwitch data-setting-key="receiveUnreadSummaryEmail"
 				:model-value="$i.receiveUnreadSummaryEmail"
 				@update:modelValue="onChangeReceiveUnreadSummaryEmail"
 				class="_formBlock"

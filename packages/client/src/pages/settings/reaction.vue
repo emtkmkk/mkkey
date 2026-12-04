@@ -27,7 +27,7 @@
 				i18n.ts.mkkey
 			}}</span>
 		</FormSwitch>
-		<FormSwitch
+		<FormSwitch data-setting-key="hideMutedAndBlockedUserReactions"
 			v-model="hideMutedAndBlockedUserReactions"
 			class="_formBlock"
 			@update:model-value="saveHiddenUserReactionSetting"
@@ -93,7 +93,7 @@
 					v-if="tab === 'reactions'"
 					style="border-radius: 0.375rem"
 				>
-					<FormInput data-setting-key="reactionsFolderName"
+					<FormInput data-setting-label="リアクションのフォルダ名（1）" data-setting-key="reactionsFolderName"
 						v-model="reactionsFolderName"
 						class="_formBlock"
 						:small="true"
@@ -108,7 +108,7 @@
 						"
 						style="margin: 0 0 !important"
 					/>
-					<XDraggable data-setting-key="reactions"
+					<XDraggable data-setting-label="ピッカーに表示するリアクション（1）" data-setting-key="reactions"
 						v-model="reactions"
 						class="zoaiodol"
 						:item-key="(item) => item"
@@ -140,7 +140,7 @@
 					v-if="tab === 'reactions2'"
 					style="border-radius: 0.375rem"
 				>
-					<FormInput data-setting-key="reactionsFolderName2"
+					<FormInput data-setting-label="リアクションのフォルダ名（2）" data-setting-key="reactionsFolderName2"
 						v-model="reactionsFolderName2"
 						class="_formBlock"
 						:small="true"
@@ -148,7 +148,7 @@
 						:manualSave="true"
 						style="margin: 0 0 !important"
 					/>
-					<XDraggable data-setting-key="reactions2"
+					<XDraggable data-setting-label="ピッカーに表示するリアクション（2）" data-setting-key="reactions2"
 						v-model="reactions2"
 						class="zoaiodol"
 						:item-key="(item) => item"
@@ -180,7 +180,7 @@
 					v-if="tab === 'reactions3'"
 					style="border-radius: 0.375rem"
 				>
-					<FormInput data-setting-key="reactionsFolderName3"
+					<FormInput data-setting-label="リアクションのフォルダ名（3）" data-setting-key="reactionsFolderName3"
 						v-model="reactionsFolderName3"
 						class="_formBlock"
 						:small="true"
@@ -188,7 +188,7 @@
 						:manualSave="true"
 						style="margin: 0 0 !important"
 					/>
-					<XDraggable data-setting-key="reactions3"
+					<XDraggable data-setting-label="ピッカーに表示するリアクション（3）" data-setting-key="reactions3"
 						v-model="reactions3"
 						class="zoaiodol"
 						:item-key="(item) => item"
@@ -220,7 +220,7 @@
 					v-if="tab === 'reactions4'"
 					style="border-radius: 0.375rem"
 				>
-					<FormInput data-setting-key="reactionsFolderName4"
+					<FormInput data-setting-label="リアクションのフォルダ名（4）" data-setting-key="reactionsFolderName4"
 						v-model="reactionsFolderName4"
 						class="_formBlock"
 						:small="true"
@@ -228,7 +228,7 @@
 						:manualSave="true"
 						style="margin: 0 0 !important"
 					/>
-					<XDraggable data-setting-key="reactions4"
+					<XDraggable data-setting-label="ピッカーに表示するリアクション（4）" data-setting-key="reactions4"
 						v-model="reactions4"
 						class="zoaiodol"
 						:item-key="(item) => item"
@@ -260,7 +260,7 @@
 					v-if="tab === 'reactions5'"
 					style="border-radius: 0.375rem"
 				>
-					<FormInput data-setting-key="reactionsFolderName5"
+					<FormInput data-setting-label="リアクションのフォルダ名（5）" data-setting-key="reactionsFolderName5"
 						v-model="reactionsFolderName5"
 						class="_formBlock"
 						:small="true"
@@ -268,7 +268,7 @@
 						:manualSave="true"
 						style="margin: 0 0 !important"
 					/>
-					<XDraggable data-setting-key="reactions5"
+					<XDraggable data-setting-label="ピッカーに表示するリアクション（5）" data-setting-key="reactions5"
 						v-model="reactions5"
 						class="zoaiodol"
 						:item-key="(item) => item"
@@ -362,7 +362,7 @@
 						i18n.ts.mkkey
 					}}</span>
 				</FormSwitch>
-				<FormSwitch
+				<FormSwitch data-setting-key="reactionsPostHiddens2"
 					v-model="reactionsPostHiddens2"
 					v-if="tab === 'reactions2'"
 					class="_formBlock"
@@ -372,7 +372,7 @@
 						i18n.ts.mkkey
 					}}</span>
 				</FormSwitch>
-				<FormSwitch
+				<FormSwitch data-setting-key="reactionsReactionHiddens2"
 					v-model="reactionsReactionHiddens2"
 					v-if="tab === 'reactions2'"
 					class="_formBlock"
@@ -392,7 +392,7 @@
 						i18n.ts.mkkey
 					}}</span>
 				</FormSwitch>
-				<FormSwitch
+				<FormSwitch data-setting-key="reactionsPostHiddens3"
 					v-model="reactionsPostHiddens3"
 					v-if="tab === 'reactions3'"
 					class="_formBlock"
@@ -402,7 +402,7 @@
 						i18n.ts.mkkey
 					}}</span>
 				</FormSwitch>
-				<FormSwitch
+				<FormSwitch data-setting-key="reactionsReactionHiddens3"
 					v-model="reactionsReactionHiddens3"
 					v-if="tab === 'reactions3'"
 					class="_formBlock"
@@ -422,7 +422,7 @@
 						i18n.ts.mkkey
 					}}</span>
 				</FormSwitch>
-				<FormSwitch
+				<FormSwitch data-setting-key="reactionsPostHiddens4"
 					v-model="reactionsPostHiddens4"
 					v-if="tab === 'reactions4'"
 					class="_formBlock"
@@ -432,7 +432,7 @@
 						i18n.ts.mkkey
 					}}</span>
 				</FormSwitch>
-				<FormSwitch
+				<FormSwitch data-setting-key="reactionsReactionHiddens4"
 					v-model="reactionsReactionHiddens4"
 					v-if="tab === 'reactions4'"
 					class="_formBlock"
@@ -452,7 +452,7 @@
 						i18n.ts.mkkey
 					}}</span>
 				</FormSwitch>
-				<FormSwitch
+				<FormSwitch data-setting-key="reactionsPostHiddens5"
 					v-model="reactionsPostHiddens5"
 					v-if="tab === 'reactions5'"
 					class="_formBlock"
@@ -462,7 +462,7 @@
 						i18n.ts.mkkey
 					}}</span>
 				</FormSwitch>
-				<FormSwitch
+				<FormSwitch data-setting-key="reactionsReactionHiddens5"
 					v-model="reactionsReactionHiddens5"
 					v-if="tab === 'reactions5'"
 					class="_formBlock"
@@ -491,7 +491,7 @@
 					i18n.ts.mkkey
 				}}</span>
 			</FormSwitch>
-			<FormSwitch v-model="showReactionMenuContext" class="_formBlock"
+			<FormSwitch data-setting-key="showReactionMenuContext" v-model="showReactionMenuContext" class="_formBlock"
 				>{{ i18n.ts.showReactionMenuContext
 				}}<span v-if="showMkkeySettingTips" class="_beta">{{
 					i18n.ts.mkkey
@@ -672,7 +672,7 @@
 						{{ i18n.ts.picker }}
 					</option>
 					<option value="custom">
-						<FormInput
+						<FormInput data-setting-label="☆ボタンでつける絵文字（カスタム）" data-setting-key="favButtonReactionCustom"
 							v-model="favButtonReactionCustom"
 							class="_formBlock"
 							:small="true"

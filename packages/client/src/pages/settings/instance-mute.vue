@@ -1,7 +1,7 @@
 <template>
 	<div class="_formRoot">
 		<MkInfo>{{ i18n.ts._instanceMute.title }}</MkInfo>
-		<FormTextarea v-model="instanceMutes" class="_formBlock">
+		<FormTextarea data-setting-key="instanceMutes" v-model="instanceMutes" class="_formBlock">
 			<template #label>{{ i18n.ts._instanceMute.heading }}</template>
 			<template #caption
 				>{{ i18n.ts._instanceMute.instanceMuteDescription }}<br />{{

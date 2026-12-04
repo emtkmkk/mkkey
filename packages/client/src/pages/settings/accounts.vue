@@ -1,7 +1,7 @@
 <template>
 	<div class="_formRoot">
 		<FormSuspense :p="init">
-			<FormButton primary @click="addAccount"
+			<FormButton data-setting-key="addAccount" primary @click="addAccount"
 				><i class="ph-plus ph-bold ph-lg"></i>
 				{{ i18n.ts.addAccount }}</FormButton
 			>

@@ -1,6 +1,6 @@
 <template>
 	<div class="_formRoot">
-		<FormLink to="/settings/plugin/install">
+		<FormLink data-setting-key="installPlugin" to="/settings/plugin/install">
 			<template #icon>
 				<i class="ph-download-simple ph-bold ph-lg"></i>
 			</template>

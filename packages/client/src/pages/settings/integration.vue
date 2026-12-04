@@ -1,7 +1,7 @@
 <template>
 	<div class="_formRoot">
 		<!-- 他設定画面と同様、FormSection は見出しのみ。パネルは中身のブロックに付与 -->
-		<FormSection v-if="instance.enableGoogleIntegration">
+		<FormSection data-setting-key="google" data-setting-label="Google" v-if="instance.enableGoogleIntegration">
 			<template #label
 				><i class="ph-google-logo ph-bold ph-lg"></i> Google</template
 			>
@@ -27,7 +27,7 @@
 			</div>
 		</FormSection>
 
-		<FormSection v-if="instance.enableDiscordIntegration">
+		<FormSection data-setting-key="discord" data-setting-label="Discord" v-if="instance.enableDiscordIntegration">
 			<template #label
 				><i class="ph-discord-logo ph-bold ph-lg"></i> Discord</template
 			>
@@ -58,7 +58,7 @@
 			</div>
 		</FormSection>
 
-		<FormSection v-if="instance.enableGithubIntegration">
+		<FormSection data-setting-key="github" data-setting-label="GitHub" v-if="instance.enableGithubIntegration">
 			<template #label
 				><i class="ph-github-logo ph-bold ph-lg"></i> GitHub</template
 			>
@@ -89,7 +89,7 @@
 			</div>
 		</FormSection>
 
-		<FormSection v-if="instance.enableSwarmIntegration">
+		<FormSection data-setting-key="swarm" data-setting-label="Swarm" v-if="instance.enableSwarmIntegration">
 			<template #label><span class="swarm-icon" role="img" aria-hidden="true"></span> Swarm</template>
 			<div class="_formBlock _panel" style="padding: 1.25rem">
 				<p v-if="integrations.swarm?.accessToken" class="_formBlock">{{ i18n.ts.connectedTo }}: Swarm</p>
@@ -108,7 +108,7 @@
 					@click="connectSwarm"
 					>{{ i18n.ts.connectService }}</MkButton
 				>
-				<FormSwitch
+				<FormSwitch data-setting-key="showSwarmPostFormButton"
 					:modelValue="showSwarmPostFormButton"
 					:disabled="!integrations.swarm?.accessToken"
 					class="_formBlock"
@@ -116,7 +116,7 @@
 				>
 					{{ i18n.ts.showSwarmButtonInPostForm }}
 				</FormSwitch>
-				<FormSwitch
+				<FormSwitch data-setting-key="swarmInsertShareUrl"
 					:modelValue="swarmInsertShareUrl"
 					:disabled="!integrations.swarm?.accessToken"
 					class="_formBlock"

@@ -8,7 +8,7 @@
  * - 表はルーターと同じ順で並んでいる。URL を先頭から照らし合わせ、最初に合ったものを使う
  * - 合ったのが今までどおり Web プレビューを出す画面（keep）や、名前の無い画面なら null を返す
  * - 設定・コントロールパネルの子の画面は「設定 > タイムライン」のように親の名前を付ける
- * - 設定の画面に `?setting=キー` が付いていれば、その設定項目の名前も付ける（設定検索と同じく `i18n.ts[キー]` で引く）
+ * - 設定の画面に `?setting=キー` が付いていれば、その設定項目の名前も付ける（設定項目の一覧 `scripts/setting-index.ts` で、ページごとに引く）
  * - 絵文字の情報の画面は、絵文字の名前を返す（呼び出し側で絵文字の画像と一緒に出す）
  *
  * WARNING: このファイルからルーター（`@/router`）を import しないこと。
@@ -21,6 +21,7 @@
 import routeTitles, { type RouteLinkTitle } from "virtual:route-titles";
 import { url as local } from "@/config";
 import { i18n } from "@/i18n";
+import { settingLabelFor } from "@/scripts/setting-index";
 
 /** 調べた結果 */
 export type InternalLinkInfo =
@@ -137,8 +138,8 @@ export function resolveInternalLink(href: string): InternalLinkInfo | null {
 		// 設定の画面で、特定の設定項目を指しているとき
 		const settingKey = u.searchParams.get("setting");
 		if (settingKey && entry.path.startsWith("/settings")) {
-			const label = (i18n.ts as Record<string, unknown>)[settingKey];
-			if (typeof label === "string") names.push(label);
+			const label = settingLabelFor(entry.path, settingKey);
+			if (label) names.push(label);
 		}
 		return { kind: "page", label: names.join(" > "), to };
 	}

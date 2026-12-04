@@ -1,6 +1,6 @@
 <template>
 	<div class="_formRoot">
-		<FormTextarea v-model="installThemeCode" class="_formBlock">
+		<FormTextarea data-setting-key="installThemeCode" v-model="installThemeCode" class="_formBlock">
 			<template #label>{{ i18n.ts._theme.code }}</template>
 		</FormTextarea>
 

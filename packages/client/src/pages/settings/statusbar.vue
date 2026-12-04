@@ -5,7 +5,7 @@
 			<template #suffix>{{ x.name }}</template>
 			<XStatusbar :_id="x.id" :user-lists="userLists" />
 		</FormFolder>
-		<FormButton primary @click="add">{{ i18n.ts.add }}</FormButton>
+		<FormButton data-setting-key="addStatusbar" data-setting-label="ステータスバーを追加" primary @click="add">{{ i18n.ts.add }}</FormButton>
 	</div>
 </template>
 

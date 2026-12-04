@@ -279,7 +279,10 @@ const menuDef = computed(() => [
 				icon: "ph-dots-three-outline ph-bold ph-lg",
 				text: i18n.ts.other,
 				to: "/settings/account-info",
-				active: currentPage?.route.name === "account-info",
+				// NOTE: 統計ページは「その他」から開く子ページなので、そこでも「その他」を選択中にする
+				active:
+					currentPage?.route.name === "account-info" ||
+					currentPage?.route.name === "account-stats",
 			},
 		],
 	},

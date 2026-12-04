@@ -232,6 +232,11 @@ export const routes = [
 				name: "account-info",
 				component: page(() => import("./pages/settings/account-info.vue")),
 			},
+			{
+				path: "/account-stats",
+				name: "account-stats",
+				component: page(() => import("./pages/settings/account-stats.vue")),
+			},
                         {
                                 path: "/navbar",
                                 name: "navbar",

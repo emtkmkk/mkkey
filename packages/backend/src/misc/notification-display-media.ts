@@ -7,11 +7,14 @@
  * - Webhook（Discord/Slack）とプッシュ（`displayImageUrl`）で同じ選定ルールを使う。
  * - センシティブ・CW 付き投稿の添付は表示しない。
  * - リアクション通知の `icon` / `badge` 用 URL もここで解決する。
+ * - ノートの `emojis` / `reactionEmojis` は Map 形式（名前→URL）で届くが、キューに残った古い通知などでは配列のこともあるので、
+ *   どちらでも読む（{@link toEmojiEntries}）。
  *
  * @internal
  */
 import config from "@/config/index.js";
 import { query } from "@/prelude/url.js";
+import { toEmojiEntries } from "@/misc/emoji-url-map.js";
 
 /** 添付ファイルの最小型 */
 export type NotificationDisplayFile = {
@@ -25,14 +28,19 @@ export type NotificationDisplayFile = {
 /** カスタム絵文字の最小型 */
 export type NotificationDisplayEmoji = { name: string; url: string };
 
+/** カスタム絵文字の一覧。Map 形式（名前→URL）か、以前の配列形式 */
+export type NotificationDisplayEmojiSource =
+	| NotificationDisplayEmoji[]
+	| Record<string, string>;
+
 /** ノートの最小型 */
 export type NotificationDisplayNote = {
 	cw?: string | null;
 	files?: NotificationDisplayFile[];
-	/** ノート本文中のカスタム絵文字 */
-	emojis?: NotificationDisplayEmoji[];
-	/** ノートに付いたリアクションのカスタム絵文字 */
-	reactionEmojis?: NotificationDisplayEmoji[];
+	/** ノート本文中のカスタム絵文字（Map 形式。古いデータでは配列） */
+	emojis?: NotificationDisplayEmojiSource;
+	/** ノートに付いたリアクションのカスタム絵文字（Map 形式。古いデータでは配列） */
+	reactionEmojis?: NotificationDisplayEmojiSource;
 };
 
 /** メッセージの最小型 */
@@ -282,13 +290,13 @@ export function emojiNameMatches(
  * カスタム絵文字リアクションの URL を絵文字一覧から解決する。
  *
  * @param reaction - リアクション文字列（`:name:` 形式）
- * @param emojis - 検索対象の絵文字一覧
+ * @param emojis - 検索対象の絵文字一覧（Map 形式・配列形式のどちらでもよい）
  * @returns 画像 URL（見つからないとき undefined）
  * @public
  */
 export function resolveReactionEmojiImageUrl(
 	reaction: string | null | undefined,
-	emojis: NotificationDisplayEmoji[] | null | undefined,
+	emojis: NotificationDisplayEmojiSource | null | undefined,
 ): string | undefined {
 	if (reaction == null || !reaction.startsWith(":") || emojis == null) {
 		return undefined;
@@ -297,7 +305,9 @@ export function resolveReactionEmojiImageUrl(
 	const reactionName = normalizeReactionEmojiName(reaction);
 	if (reactionName == null) return undefined;
 
-	const custom = emojis.find((x) => emojiNameMatches(reactionName, x.name));
+	const custom = toEmojiEntries(emojis).find((x) =>
+		emojiNameMatches(reactionName, x.name),
+	);
 	return custom?.url;
 }
 

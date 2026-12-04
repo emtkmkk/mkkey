@@ -15,6 +15,27 @@
 	let emojiUrlCache = {};
 	/** @type {Set<string>} 一度画像表示した絵文字キー（次回も画像で表示） */
 	let emojiDisplayedAsImageCache = new Set();
+
+	/**
+	 * ノート・ユーザーの emojis を「絵文字名→URL」のオブジェクトにする。
+	 * サーバーは Misskey と同じ Map 形式（名前→URL）で返すが、それより前のサーバーは [{ name, url }] の配列で返していたので両方読む。
+	 * 表示者から隠す絵文字（hiddenEmojis）はサーバー側で Map から外してあるので、ここでは何もしない。
+	 * @param {Array<{name: string, url: string}> | Record<string, string> | null | undefined} emojis
+	 * @returns {Record<string, string>}
+	 */
+	function toEmojiMap(emojis) {
+		const map = {};
+		if (Array.isArray(emojis)) {
+			emojis.forEach((e) => {
+				if (e && typeof e.name === "string" && typeof e.url === "string") map[e.name] = e.url;
+			});
+		} else if (emojis && typeof emojis === "object") {
+			Object.keys(emojis).forEach((name) => {
+				if (typeof emojis[name] === "string") map[name] = emojis[name];
+			});
+		}
+		return map;
+	}
 	/** ストリーミング通知を表示する時間（ミリ秒）。経過後にポップアップから削除する */
 	const STREAMING_NOTIFICATION_DISPLAY_MS = 8000;
 	/** 通知種別ラベル（通知一覧・ストリーミングポップアップで共通利用） */
@@ -1179,11 +1200,7 @@
 	}
 
 	function renderTargetBlock(target, noteId) {
-		const emojiMap = {};
-		(target.emojis || []).forEach((e) => {
-			emojiMap[e.name] = e.url;
-			if (e.name && e.name.includes("@")) emojiMap[e.name] = e.url;
-		});
+		const emojiMap = toEmojiMap(target.emojis);
 		const { textHtml, filesHtml } = buildNoteContent(target, noteId, emojiMap);
 		let html = "";
 		if (target.deletedAt) {
@@ -1248,11 +1265,7 @@
 
 		// 自分のブロック（引用・返信の場合のみ）: CW → コメント → ファイル
 		if ((isQuote || isReply) && (mainContent.text || mainContent.cw || (mainContent.files && mainContent.files.length > 0))) {
-			const emojiMap = {};
-			(mainContent.emojis || []).forEach((e) => {
-				emojiMap[e.name] = e.url;
-				if (e.name && e.name.includes("@")) emojiMap[e.name] = e.url;
-			});
+			const emojiMap = toEmojiMap(mainContent.emojis);
 			const { textHtml, filesHtml } = buildNoteContent(mainContent, note.id, emojiMap);
 			if (mainContent.deletedAt) {
 				html += `<div class="note-deleted" style="opacity:0.5">(削除済み)${mainContent.text ? ` <${escapeHtml(mainContent.text)}>` : ""}</div>`;
@@ -1281,20 +1294,12 @@
 			if (app.deletedAt) {
 				html += `<div class="note-deleted" style="opacity:0.5">(削除済み)${app.text ? ` <${escapeHtml(app.text)}>` : ""}</div>`;
 			} else if (app.cw) {
-				const emojiMap = {};
-				(app.emojis || []).forEach((e) => {
-					emojiMap[e.name] = e.url;
-					if (e.name && e.name.includes("@")) emojiMap[e.name] = e.url;
-				});
+				const emojiMap = toEmojiMap(app.emojis);
 				const { textHtml, filesHtml } = buildNoteContent(app, note.id, emojiMap);
 				html += `<div class="note-cw" data-note-id="${note.id}" data-cw-expanded="false">${escapeHtml(app.cw)}（タップで展開）</div>`;
 				html += `<div class="note-cw-body" data-note-id="${note.id}" style="display:none">${textHtml}${filesHtml}</div>`;
 			} else {
-				const emojiMap = {};
-				(app.emojis || []).forEach((e) => {
-					emojiMap[e.name] = e.url;
-					if (e.name && e.name.includes("@")) emojiMap[e.name] = e.url;
-				});
+				const emojiMap = toEmojiMap(app.emojis);
 				const { textHtml, filesHtml } = buildNoteContent(app, note.id, emojiMap);
 				html += textHtml + filesHtml;
 			}
@@ -1303,11 +1308,7 @@
 		const reactionsHtml = (() => {
 			const entries = Object.entries(note.reactions || {});
 			if (entries.length === 0) return "";
-			const emojiMap = {};
-			((note.renote || note).emojis || []).forEach((e) => {
-				emojiMap[e.name] = e.url;
-				if (e.name && e.name.includes("@")) emojiMap[e.name] = e.url;
-			});
+			const emojiMap = toEmojiMap((note.renote || note).emojis);
 			const parts = entries.map(([r, c]) => {
 				const m = /^:([a-zA-Z0-9_]+)(?:@([a-zA-Z0-9.-]+))?:$/.exec(r);
 				if (m) {
@@ -1936,13 +1937,7 @@
 					} });
 				}
 
-				const emojiMap = {};
-				(user.emojis || []).forEach((e) => {
-					if (e.name && e.url) {
-						emojiMap[e.name] = e.url;
-						if (e.name.includes("@")) emojiMap[e.name] = e.url;
-					}
-				});
+				const emojiMap = toEmojiMap(user.emojis);
 				const showIcons = getSetting("showIcons", true);
 				const avatar = getAvatarUrl(user, showIcons)
 					? `<img class="note-avatar" src="${escapeHtml(getAvatarUrl(user, showIcons))}" alt="" width="40" height="40" decoding="async">`

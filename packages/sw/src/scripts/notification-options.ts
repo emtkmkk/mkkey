@@ -79,7 +79,8 @@ type PushNotificationBody = {
 	note?: {
 		cw?: string | null;
 		files?: PushDisplayFile[];
-		emojis?: Array<{ name: string; url: string }>;
+		/** 本文のカスタム絵文字（Map 形式・配列形式のどちらでもよい。{@link ReactionNotificationEmojiSource}） */
+		emojis?: ReactionNotificationEmojiSource;
 	} | null;
 	file?: PushDisplayFile | null;
 	reaction?: string | null;
@@ -100,10 +101,10 @@ type ReactionNotificationEmoji = { name: string; url: string };
  * 通知のノートに付いて届く絵文字の一覧。
  *
  * @remarks
- * 今までの配列形式と、Misskey と同じ Map 形式（名前→URL）のどちらでも届く。
- * サーバーを Map 形式に切り替える前に、Service Worker を両方読めるようにしておくため。
+ * 配列形式と、Misskey と同じ Map 形式（名前→URL）のどちらでも届く。
+ * pack 済みノートの `emojis` / `reactionEmojis` は Map 形式だが、サーバーがプッシュ用に詰め直す `reactionEmojis` は
+ * 古い SW のために配列のまま送っている（backend の push-notification.ts）。そのため両方を読む。
  * クライアントの `scripts/attached-emojis.ts` と同じ扱い（SW は別パッケージなので共通化していない）。
- * TODO: サーバー側を Map 形式に切り替え、古い Service Worker が入れ替わったら配列の分岐を外す。
  */
 type ReactionNotificationEmojiSource =
 	| ReactionNotificationEmoji[]

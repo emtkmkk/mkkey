@@ -21,6 +21,7 @@ import type { Packed } from "@/misc/schema.js";
 import type { Promiseable } from "@/prelude/await-all.js";
 import { awaitAll } from "@/prelude/await-all.js";
 import { populateEmojis } from "@/misc/populate-emojis.js";
+import { toEmojiUrlMap } from "@/misc/emoji-url-map.js";
 import { buildAnniversaryBadge } from "@/misc/anniversary-badge.js";
 import { isMonthlySupporter } from "@/misc/support-month.js";
 import {
@@ -1191,7 +1192,10 @@ FROM "user" u WHERE u."id" = $1`,
 								: undefined,
 						)
 				: undefined,
-			emojis: populateEmojis(user.emojis, user.host),
+			// Misskey と同じ Map 形式（名前→URL）で返す
+			emojis: populateEmojis(user.emojis, user.host).then((list) =>
+				toEmojiUrlMap(list),
+			),
                         // 削除済みの人は、最後に動いた時刻が新しくても「オンライン」と出さない
                         onlineStatus: isDeleted
                                 ? "unknown"

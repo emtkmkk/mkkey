@@ -217,11 +217,35 @@ export const packedNoteSchema = {
 			description:
 				"セミパブリック（ローカルではホーム、リモートには公開）か。セミパブリックのときだけ true が入り、それ以外は省略される。",
 		},
+		/**
+		 * CHANGED（2026-12-05）: 以前は `[{ name, url, hiddenForViewer? }]` の配列だった。
+		 * Misskey 用の外部アプリと形をそろえるため Map 形式に変更し、隠す絵文字は {@link hiddenEmojis} に分けた。
+		 */
 		emojis: {
 			type: "object",
 			optional: true,
 			nullable: true,
-			description: "カスタム絵文字のマッピング。",
+			description:
+				"本文・CW・リアクションのカスタム絵文字（名前→画像 URL）。Misskey と同じ形。",
+		},
+		reactionEmojis: {
+			type: "object",
+			optional: false,
+			nullable: false,
+			description:
+				"リアクションに使われたカスタム絵文字（`名前@ホスト`→画像 URL）。Misskey と同じ形。",
+		},
+		hiddenEmojis: {
+			type: "array",
+			optional: true,
+			nullable: false,
+			items: {
+				type: "string",
+				optional: false,
+				nullable: false,
+			},
+			description:
+				"表示者から隠すカスタム絵文字の名前（ブロック関係にあるモチーフ絵文字など）。emojis / reactionEmojis からは外してある。隠すものが無いときは省略。mkkey 独自。",
 		},
 		reactions: {
 			type: "object",

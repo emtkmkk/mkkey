@@ -4,7 +4,10 @@
  * ノートリポジトリ（pack 含む）
  *
  * @remarks
- * pack 内で note.emojis / reactionEmojis の各要素に、表示者とモチーフユーザーのブロック関係に基づき hiddenForViewer を付与する。ブロック関係は hint で 1 リクエスト中 1 回だけ取得して使い回す。
+ * pack 内で note.emojis / reactionEmojis は Misskey と同じ Map 形式（名前→URL）で返す。
+ * 表示者とモチーフユーザーがブロック関係にあるモチーフ絵文字は、その Map から外し、名前だけを hiddenEmojis で返す
+ * （Map では絵文字ごとに印を付けられないため。外部アプリでは画像として出さず、自前のクライアントは手元の一覧でも補わない）。
+ * ブロック関係は hint で 1 リクエスト中 1 回だけ取得して使い回す。
  */
 import { In, IsNull } from "typeorm";
 import * as mfm from "mfm-js";
@@ -39,6 +42,7 @@ import {
 } from "@/misc/reaction-lib.js";
 import type { NoteReaction } from "@/models/entities/note-reaction.js";
 import type { PopulatedEmoji } from "@/misc/populate-emojis.js";
+import { toEmojiUrlMap } from "@/misc/emoji-url-map.js";
 import {
 	aggregateNoteEmojis,
 	populateEmojis,
@@ -129,7 +133,7 @@ type NotePackHint = {
         favorites?: Set<Note["id"]>;
         me?: User;
         followings?: Map<User["id"], boolean>;
-	/** 表示者とブロック関係にあるユーザ ID（モチーフ絵文字の hiddenForViewer 用）。1 リクエスト 1 回取得して使い回す */
+	/** 表示者とブロック関係にあるユーザ ID（表示者から隠すモチーフ絵文字（hiddenEmojis）の判定用）。1 リクエスト 1 回取得して使い回す */
 	blockedUserIdsForEmoji?: Set<User["id"]>;
 	/** packMany 用: ノート投稿者を一括取得した Map。あるときは pack 内の Users.findOneBy をスキップ */
 	userMap?: Map<User["id"], User>;
@@ -763,7 +767,7 @@ export const NoteRepository = db.getRepository(Note).extend({
 
 		const reactionEmoji = await populateEmojis(reactionEmojiNames, host);
 
-		// モチーフ絵文字の hiddenForViewer: 表示者とモチーフユーザーがブロック関係のとき true。ブロック関係は hint で 1 回だけ取得
+		// 表示者から隠すモチーフ絵文字: 表示者とモチーフユーザーがブロック関係のとき。ブロック関係は hint で 1 回だけ取得
 		const hasLocalEmoji = noteEmoji.some((e) => e.host == null) || reactionEmoji.some((e) => e.host == null);
 		let blockedUserIds = hint.blockedUserIdsForEmoji;
 		if (meId && hasLocalEmoji && blockedUserIds === undefined) {
@@ -794,18 +798,19 @@ export const NoteRepository = db.getRepository(Note).extend({
 						).map((e) => [e.name, e] as const),
 				  )
 				: new Map<string, { motifUserId: string | null }>();
-		const addHiddenForViewer = (list: PopulatedEmoji[]): (PopulatedEmoji & { hiddenForViewer?: boolean })[] =>
-			list.map((e) => {
-				if (e.host != null || !blockedUserIds?.size) {
-					return e;
-				}
-				const local = localEmojiMap.get(emojiShortName(e.name));
-				const hidden =
-					local?.motifUserId != null && blockedUserIds!.has(local.motifUserId);
-				return { ...e, ...(hidden ? { hiddenForViewer: true } : {}) };
-			});
-		const noteEmojiWithHidden = addHiddenForViewer(noteEmoji);
-		const reactionEmojiWithHidden = addHiddenForViewer(reactionEmoji);
+		const isHiddenForViewer = (e: PopulatedEmoji): boolean => {
+			if (e.host != null || !blockedUserIds?.size) return false;
+			const local = localEmojiMap.get(emojiShortName(e.name));
+			return local?.motifUserId != null && blockedUserIds.has(local.motifUserId);
+		};
+		// 隠す絵文字の名前（`emojis` / `reactionEmojis` のキーと同じ書き方）
+		const hiddenEmojiNames = new Set(
+			[...noteEmoji, ...reactionEmoji]
+				.filter(isHiddenForViewer)
+				.map((e) => e.name),
+		);
+		const noteEmojiMap = toEmojiUrlMap(noteEmoji, hiddenEmojiNames);
+		const reactionEmojiMap = toEmojiUrlMap(reactionEmoji, hiddenEmojiNames);
 
 		// 警告ユーザ向け: リアクションが許可されるときだけ canWarnedViewerReact: true を付与（省略＝当該文脈では不可）
 		let canWarnedViewerReact: true | undefined;
@@ -860,8 +865,11 @@ export const NoteRepository = db.getRepository(Note).extend({
 			repliesCount: note.repliesCount,
 			score: note.score,
 			reactions: convertLegacyReactions(visibleReactions),
-			reactionEmojis: reactionEmojiWithHidden,
-			emojis: isVisible ? noteEmojiWithHidden : [],
+			reactionEmojis: reactionEmojiMap,
+			emojis: isVisible ? noteEmojiMap : {},
+			// 隠すものがあるときだけ載せる（通常は項目ごと省き、応答を増やさない）
+			hiddenEmojis:
+				hiddenEmojiNames.size > 0 ? [...hiddenEmojiNames] : undefined,
 			tags: note.tags.length > 0 && isVisible ? note.tags : undefined,
 			fileIds: isVisible ? note.fileIds : [],
 			files:

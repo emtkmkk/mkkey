@@ -1,5 +1,7 @@
 import Router from "@koa/router";
 import megalodon, { MegalodonInterface } from "@calckey/megalodon";
+// Map 形式の絵文字一覧を megalodon が読めるようにする（読み込むだけで効く）
+import "./megalodon-emoji-compat.js";
 import { apiAuthMastodon } from "./endpoints/auth.js";
 import { apiAccountMastodon } from "./endpoints/account.js";
 import { apiStatusMastodon } from "./endpoints/status.js";

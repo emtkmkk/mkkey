@@ -7,6 +7,8 @@
  * - **役割**: web-push でクライアントへプッシュ通知を送る。SwSubscriptions を参照し、通知・メッセージイベントを配送する。
  * - read* 系はストリーム同期に移行済みのため push では送信しない（{@link PUSH_READ_SYNC_TYPES}）。
  * - 購読削除は HTTP 410（Gone）のみ。
+ * - ノートの `reactionEmojis` は Map 形式（名前→URL）で届くが、SW へは `[{ name, url }]` の配列で渡す
+ *   （古い SW は配列しか読めないため。{@link toEmojiEntries}）。
  *
  * @see {@link services/stream} ストリーム連携
  * @internal
@@ -25,6 +27,7 @@ import {
 } from "@/misc/sw-subscriptions-cache.js";
 import type { Packed } from "@/misc/schema.js";
 import { getNoteSummary } from "@/misc/get-note-summary.js";
+import { toEmojiEntries } from "@/misc/emoji-url-map.js";
 import Logger from "@/services/logger.js";
 import {
 	PUSH_READ_SYNC_TYPES,
@@ -220,23 +223,14 @@ export function truncateNotification(notification: Packed<"Notification">): any 
 				: undefined;
 
 	if (notification.note) {
-		// reaction 用: SW ローカル解決の保険として name+url のみ残す
+		// reaction 用: SW ローカル解決の保険として name+url のみ残す。
+		// pack 済みノートでは Map 形式だが、SW へは今までどおり配列で渡す（SW はどちらも読めるが、古い SW は配列しか読めない）
 		const reactionEmojis =
-			notification.type === "reaction" &&
-			// reactionEmojis はスキーマ外の付加情報なので、元の型に交差させて読む
-			Array.isArray(
-				(notification.note as typeof notification.note & { reactionEmojis?: unknown })
-					.reactionEmojis,
-			)
-				? (
-						(notification.note as typeof notification.note & { reactionEmojis: unknown[] })
-							.reactionEmojis as Array<{ name?: unknown; url?: unknown }>
-					)
-						.filter(
-							(e) =>
-								typeof e.name === "string" && typeof e.url === "string",
-						)
-						.map((e) => ({ name: e.name as string, url: e.url as string }))
+			notification.type === "reaction"
+				? toEmojiEntries(notification.note.reactionEmojis).map((e) => ({
+						name: e.name,
+						url: e.url,
+				  }))
 				: undefined;
 
 		// displayBody があれば SW フォールバックの note.text と一致させる
@@ -324,15 +318,14 @@ export function buildMinimalNotificationPayloadForPush(
 		| {
 				id?: string;
 				userId?: string;
-				reactionEmojis?: Array<{ name: string; url: string }>;
+				reactionEmojis?: unknown;
 		  }
 		| null
 		| undefined;
+	// 配列でも Map 形式でも、SW へは配列で渡す
 	const minimalReactionEmojis =
-		note != null && Array.isArray(note.reactionEmojis)
-			? note.reactionEmojis.filter(
-					(e) => typeof e.name === "string" && typeof e.url === "string",
-				)
+		note != null && note.reactionEmojis != null
+			? toEmojiEntries(note.reactionEmojis)
 			: undefined;
 	const minimalNote =
 		note != null && typeof note.id === "string"

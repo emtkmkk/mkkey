@@ -108,29 +108,15 @@ export const packedUserLiteSchema = {
 			optional: true,
 			description: "削除済み（論理削除）か。簡易版では true のときだけ送る。",
 		},
+		/**
+		 * CHANGED（2026-12-05）: 以前は `[{ name, url }]` の配列だった。Misskey 用の外部アプリと形をそろえるため Map 形式に変更。
+		 */
 		emojis: {
-			type: "array",
+			type: "object",
 			nullable: false,
 			optional: false,
-			items: {
-				type: "object",
-				nullable: false,
-				optional: false,
-				properties: {
-					name: {
-						type: "string",
-						nullable: false,
-						optional: false,
-					},
-					url: {
-						type: "string",
-						nullable: false,
-						optional: false,
-						format: "url",
-					},
-				},
-			},
-			description: "カスタム絵文字の配列。",
+			description:
+				"カスタム絵文字（名前→画像 URL）。Misskey と同じ形。例: `{ \"blobcat\": \"https://…\" }`",
 		},
 		onlineStatus: {
 			type: "string",

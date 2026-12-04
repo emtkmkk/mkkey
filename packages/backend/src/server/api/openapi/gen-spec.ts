@@ -1553,6 +1553,26 @@ const ENDPOINT_DESCRIPTIONS_JA: Record<
 		summary: "ユーザー情報を取得（管理者）",
 		description: "管理者が指定ユーザーの詳細情報を取得します。",
 	},
+	"admin/signup-requests/list": {
+		summary: "審査中の登録申請の一覧",
+		description:
+			"管理者/モデレーターが、審査待ち・返信待ちの登録申請と、そのやりとりを取得します。",
+	},
+	"admin/signup-requests/approve": {
+		summary: "登録申請を承認",
+		description:
+			"管理者/モデレーターが登録申請を承認します。申請時の情報でアカウントを作り、申請者にメールで知らせます。",
+	},
+	"admin/signup-requests/reject": {
+		summary: "登録申請を却下",
+		description:
+			"管理者/モデレーターが登録申請を却下します。申請を消し、申請者にメールで知らせます。同じメールアドレスでは 30 日間再申請できません。",
+	},
+	"admin/signup-requests/send-message": {
+		summary: "登録申請の申請者にメッセージを送る",
+		description:
+			"管理者/モデレーターが申請者にメッセージを送り、申請を返信待ちにします。",
+	},
 	"admin/show-users": {
 		summary: "ユーザー一覧を取得（管理者）",
 		description: "管理者がユーザー一覧を取得します。",

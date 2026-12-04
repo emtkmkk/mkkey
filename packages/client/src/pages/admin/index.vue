@@ -71,6 +71,7 @@ import {
 	ref,
 } from "vue";
 import { i18n } from "@/i18n";
+import { showInvitation } from "@/scripts/invitation";
 import MkSuperMenu from "@/components/MkSuperMenu.vue";
 import MkInfo from "@/components/MkInfo.vue";
 import { scroll } from "@/scripts/scroll";
@@ -205,6 +206,12 @@ const menuDef = $computed(() => [
 				text: i18n.ts.customEmojis,
 				to: "/admin/emojis",
 				active: currentPage?.route.name === "emojis",
+			},
+			{
+				icon: "ph-user-plus ph-bold ph-lg",
+				text: "登録申請",
+				to: "/admin/signup-requests",
+				active: currentPage?.route.name === "signup-requests",
 			},
 			{
 				icon: "ph-smiley-sticker ph-bold ph-lg",
@@ -374,10 +381,8 @@ provideMetadataReceiver((info) => {
 const invite = () => {
 	os.api("admin/invite")
 		.then((x) => {
-			os.alert({
-				type: "info",
-				text: x.code,
-			});
+			// 招待は URL で渡す（D19）。コピーしてから見せる
+			showInvitation(x, i18n.ts.inviteCodeExpiryNote);
 		})
 		.catch((err) => {
 			os.alert({
@@ -401,10 +406,7 @@ const inviteEmailBound = async () => {
 		emailAddress: emailAddress.trim(),
 	})
 		.then((x) => {
-			os.alert({
-				type: "info",
-				text: `${x.code}\n\n${x.allowedEmail}\n\n${i18n.ts.inviteEmailBoundExpiryNote}`,
-			});
+			showInvitation(x, `${x.allowedEmail}\n\n${i18n.ts.inviteEmailBoundExpiryNote}`);
 		})
 		.catch((err) => {
 			os.alert({

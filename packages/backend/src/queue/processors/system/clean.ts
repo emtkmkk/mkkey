@@ -5,7 +5,8 @@
  *
  * @remarks
  * - **役割**: システムキューで定期実行し、保持期間を過ぎたデータを削除する。
- * - **リモート DriveFile**: ノート添付に加え、どのユーザの `avatarId` / `bannerId` からも参照されていないものだけを削除対象とする（プロフィール画像は `note.fileIds` に現れないため）。
+ * - **登録申請**: 確認メールが 7 日開かれなかった申請と、期限の切れた却下の記録を消す（services/signup-request）。
+ * - **リモート DriveFile**:ノート添付に加え、どのユーザの `avatarId` / `bannerId` からも参照されていないものだけを削除対象とする（プロフィール画像は `note.fileIds` に現れないため）。
  *
  * @internal
  */
@@ -26,6 +27,7 @@ import { deleteFileSync } from "@/services/drive/delete-file.js";
 import { UserListJoining } from "@/models/entities/user-list-joining.js";
 import { Following } from "@/models/entities/following.js";
 import { FollowRequest } from "@/models/entities/follow-request.js";
+import { cleanExpiredSignupRequests } from "@/services/signup-request.js";
 
 const logger = queueLogger.createSubLogger("clean");
 
@@ -44,6 +46,12 @@ export async function clean(
 
         logger.succ("UserIps Cleaned.");
         job.log("succ - " + "UserIps Cleaned.");
+
+	// 確認メールのリンクが 7 日開かれなかった登録申請と、期限の切れた却下の記録を消す。
+	// どちらも小さい表なので、ほかの掃除を待たせないよう待たずに進める（失敗はログだけ）
+	cleanExpiredSignupRequests().catch((err) => {
+		logger.warn(`Failed to clean expired signup requests: ${err}`);
+	});
 
         job.progress(0);
 

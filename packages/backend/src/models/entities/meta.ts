@@ -48,10 +48,43 @@ export class Meta {
 	})
 	public maintainerEmail: string | null;
 
+	/**
+	 * 招待コードなしでは登録できないか。
+	 *
+	 * @remarks
+	 * `registrationMode !== "open"` と同じ値を持つ。古いクライアント・互換 API のために残している。
+	 * 書き換えるときは `registrationMode` と食い違わないよう、update-meta でそろえる。
+	 */
 	@Column('boolean', {
 		default: false,
 	})
 	public disableRegistration: boolean;
+
+	/**
+	 * 登録方式。
+	 *
+	 * @remarks
+	 * - `open`: 誰でも登録できる
+	 * - `approval`: トップページからは登録申請になり、管理者・モデレーターの承認でアカウントができる。招待 URL からは審査なしで登録できる
+	 * - `inviteOnly`: 招待 URL からだけ登録できる
+	 */
+	@Column('varchar', {
+		length: 16,
+		default: 'open',
+	})
+	public registrationMode: 'open' | 'approval' | 'inviteOnly';
+
+	/**
+	 * 登録前に確認してもらう項目（上から順に表示する）。
+	 *
+	 * @remarks
+	 * - `url` があればリンクとして出し、そのリンクを開くまでチェックできない（サーバールールのページなど）
+	 * - `url` が null なら念押しの文として出す（よく却下の理由になる点など）
+	 */
+	@Column('jsonb', {
+		default: [],
+	})
+	public signupConfirmItems: { text: string; url: string | null }[];
 
 	@Column('boolean', {
 		default: false,

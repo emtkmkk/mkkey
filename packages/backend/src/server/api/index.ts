@@ -30,6 +30,7 @@ import signup from "./private/signup.js";
 import signin from "./private/signin.js";
 import signinPasskeyChallenge from "./private/signin-passkey-challenge.js";
 import signupPending from "./private/signup-pending.js";
+import * as signupRequest from "./private/signup-request.js";
 import verifyEmail from "./private/verify-email.js";
 import unsubscribeEmail from "./private/unsubscribe-email.js";
 import discord from "./service/discord.js";
@@ -260,6 +261,10 @@ router.post("/signup", signup);
 router.post("/signin", signin);
 router.post("/signin/passkey-challenge", signinPasskeyChallenge);
 router.post("/signup-pending", signupPending);
+// 登録申請の申請者向け（アカウントなしで、メールのリンクの鍵で使う）
+router.post("/signup-request/show", signupRequest.show);
+router.post("/signup-request/reply", signupRequest.reply);
+router.post("/signup-request/withdraw", signupRequest.withdraw);
 router.post("/verify-email", verifyEmail);
 router.post("/unsubscribe-email", unsubscribeEmail);
 

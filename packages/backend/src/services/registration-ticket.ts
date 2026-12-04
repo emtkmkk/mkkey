@@ -9,7 +9,23 @@
  * @see {@link RegistrationTicket} エンティティ
  * @internal
  */
+import config from "@/config/index.js";
 import type { RegistrationTicket } from "@/models/entities/registration-tickets.js";
+
+/**
+ * 招待コードから招待 URL を作る。
+ *
+ * @param code - 招待コード
+ * @returns `https://<ホスト>/invite/<コード>`。開くと、そのコードが入った登録画面になる
+ *
+ * @remarks
+ * すでに配ったコードも、この形にすれば使える（D19）。
+ *
+ * @internal
+ */
+export function invitationUrl(code: string): string {
+	return `${config.url}/invite/${encodeURIComponent(code)}`;
+}
 
 /** 招待コードの有効期限（ミリ秒） */
 export const REGISTRATION_TICKET_TTL_MS = 24 * 60 * 60 * 1000;

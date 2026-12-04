@@ -1,34 +1,80 @@
 <template>
+	<!-- 招待 URL からでなく、承認制でもないとき（招待のみ）は案内だけを出す -->
 	<div
-		v-if="instance.disableRegistration && invitationState !== 'entered'"
+		v-if="isClosed"
 		style="white-space: pre-line; margin-bottom: 1rem; font-size: 0.8em"
 	>
 		<Mfm :text="i18n.ts.signupsDisabled" :is-note="false" />
 	</div>
+	<!-- 1 段目: 登録前の確認項目（サーバールールなど） -->
+	<div v-else-if="step === 'confirm'" class="qlvuhzng _formRoot">
+		<div class="_formBlock lead">
+			{{ isApprovalRequest ? "登録申請の前に、次の項目を確認してください。" : "登録の前に、次の項目を確認してください。" }}
+		</div>
+		<div
+			v-for="(item, index) in confirmItems"
+			:key="index"
+			class="_formBlock confirmItem"
+		>
+			<div class="confirmText">
+				<a
+					v-if="item.url"
+					:href="item.url"
+					class="_link"
+					target="_blank"
+					rel="noopener"
+					@click="openedItems.add(index)"
+					@auxclick="openedItems.add(index)"
+					><i class="ph-arrow-square-out ph-bold"></i> {{ item.text }}</a
+				>
+				<span v-else>{{ item.text }}</span>
+			</div>
+			<MkSwitch
+				v-model="checkedItems[index]"
+				:disabled="item.url != null && !openedItems.has(index)"
+			>
+				{{
+					item.url != null && !openedItems.has(index)
+						? "リンクを開くとチェックできます"
+						: "確認・理解しました"
+				}}
+			</MkSwitch>
+		</div>
+		<MkSwitch
+			v-if="instance.tosUrl"
+			v-model="ToSAgreement"
+			class="_formBlock tou"
+		>
+			<I18n :src="i18n.ts.agreeTo">
+				<template #0>
+					<a
+						:href="instance.tosUrl"
+						class="_link"
+						target="_blank"
+						>{{ i18n.ts.tos }}</a
+					>
+				</template>
+			</I18n>
+		</MkSwitch>
+		<MkButton
+			class="_formBlock"
+			primary
+			:disabled="!allConfirmed"
+			@click="step = 'form'"
+			>{{ i18n.ts.next }}</MkButton
+		>
+	</div>
+	<!-- 2 段目: 入力 -->
 	<form
+		v-else
 		class="qlvuhzng _formRoot"
 		autocomplete="new-password"
 		@submit.prevent="onSubmit"
 	>
-		<MkInput
-			v-if="instance.disableRegistration"
-			v-model="invitationCode"
-			class="_formBlock"
-			type="text"
-			:spellcheck="false"
-			required
-			data-cy-signup-invitation-code
-			@update:modelValue="onChangeInvitationCode"
-		>
-			<template #label>{{ i18n.ts.invitationCode }}</template>
-			<template #prefix><i class="ph-key ph-bold ph-lg"></i></template>
-		</MkInput>
-		<div
-			v-if="
-				!instance.disableRegistration ||
-				(instance.disableRegistration && invitationState === 'entered')
-			"
-		>
+		<div v-if="isApprovalRequest" class="_formBlock lead">
+			入力した内容を運営が確認し、承認されるとアカウントが作られます。送信後に届くメールのリンクを開くと、申請が送信されます。
+		</div>
+		<div>
 			<MkInput
 				v-model="username"
 				class="_formBlock"
@@ -95,7 +141,7 @@
 				</template>
 			</MkInput>
 			<MkInput
-				v-if="instance.emailRequiredForSignup"
+				v-if="instance.emailRequiredForSignup || isApprovalRequest"
 				v-model="email"
 				class="_formBlock"
 				:debounce="true"
@@ -237,22 +283,20 @@
 					>
 				</template>
 			</MkInput>
-			<MkSwitch
-				v-if="instance.tosUrl"
-				v-model="ToSAgreement"
-				class="_formBlock tou"
-			>
-				<I18n :src="i18n.ts.agreeTo">
-					<template #0>
-						<a
-							:href="instance.tosUrl"
-							class="_link"
-							target="_blank"
-							>{{ i18n.ts.tos }}</a
-						>
-					</template>
-				</I18n>
-			</MkSwitch>
+			<template v-if="isApprovalRequest">
+				<MkTextarea v-model="selfIntroduction" class="_formBlock">
+					<template #label>自分を示す情報</template>
+					<template #caption
+						>ほかの SNS やサーバーのアカウント、知り合いのユーザー名など。「運営へのメッセージ」とどちらか一方は入力してください。（{{ selfIntroduction.length }} / {{ TEXT_MAX }}）</template
+					>
+				</MkTextarea>
+				<MkTextarea v-model="requestMessage" class="_formBlock">
+					<template #label>運営へのメッセージ</template>
+					<template #caption
+						>自己紹介や、登録したい理由など。（{{ requestMessage.length }} / {{ TEXT_MAX }}）</template
+					>
+				</MkTextarea>
+			</template>
 			<MkCaptcha
 				v-if="instance.enableHcaptcha"
 				ref="hcaptcha"
@@ -275,19 +319,39 @@
 				:disabled="shouldDisableSubmitting"
 				gradate
 				data-cy-signup-submit
-				>{{ i18n.ts.start }}</MkButton
+				>{{ isApprovalRequest ? "登録申請を送る" : i18n.ts.start }}</MkButton
 			>
 		</div>
 	</form>
 </template>
 
 <script lang="ts" setup>
-import {} from "vue";
+/**
+ * @packageDocumentation
+ *
+ * 新規登録・登録申請のフォーム（ダイアログ MkSignupDialog と招待 URL のページから使う）。
+ *
+ * @remarks
+ * - 2 段の画面。1 段目は登録前の確認項目（`signupConfirmItems`）と利用規約、2 段目は入力。
+ *   確認項目がなく利用規約もなければ、1 段目は飛ばす。
+ *   - リンクのある項目は、そのリンクを開くまでチェックできない（D26）。開いたかは画面の中だけで見ている
+ * - どの登録になるか：
+ *   - 招待 URL から（`invitationCode` あり）: 招待コードを使った登録。審査なし
+ *   - 承認制で招待コードなし: 登録申請。「自分を示す情報」「運営へのメッセージ」を足し、メールは必須。
+ *     送るとアカウントは作られず、確認メールが届く（リンクを開くと申請が送られる）
+ *   - 招待のみで招待コードなし: 案内文だけを出す（コードの入力欄はない。配ったコードは招待 URL で使う。D19）
+ *   - 誰でも: 従来どおり
+ * - `registrationMode` を知らない古いサーバー情報では、`disableRegistration` から招待のみ／誰でもと読む。
+ *
+ * @internal
+ */
+import { reactive } from "vue";
 import getPasswordStrength from "syuilo-password-strength";
 import { toUnicode } from "punycode/";
 import MkButton from "./MkButton.vue";
 import MkInput from "./form/input.vue";
 import MkSwitch from "./form/switch.vue";
+import MkTextarea from "./form/textarea.vue";
 import MkCaptcha from "@/components/MkCaptcha.vue";
 import * as config from "@/config";
 import * as os from "@/os";
@@ -298,10 +362,54 @@ import { i18n } from "@/i18n";
 const props = withDefaults(
 	defineProps<{
 		autoSet?: boolean;
+		/** 招待 URL から開いたときの招待コード */
+		invitationCode?: string | null;
 	}>(),
 	{
 		autoSet: false,
+		invitationCode: null,
 	}
+);
+
+/** 自分を示す情報・運営へのメッセージの最大文字数（サーバーと同じ） */
+const TEXT_MAX = 2048;
+
+/** 登録方式。古いサーバー情報（registrationMode なし）は disableRegistration から読む */
+const registrationMode: "open" | "approval" | "inviteOnly" =
+	(instance as { registrationMode?: "open" | "approval" | "inviteOnly" })
+		.registrationMode ??
+	(instance.disableRegistration ? "inviteOnly" : "open");
+
+/** 招待 URL から来たか */
+const hasInvitation = !!props.invitationCode;
+
+/** 登録申請（承認制で、招待コードなし）か */
+const isApprovalRequest = registrationMode === "approval" && !hasInvitation;
+
+/** 登録できない（招待のみで、招待コードなし）か */
+const isClosed = registrationMode === "inviteOnly" && !hasInvitation;
+
+/** 登録前の確認項目 */
+const confirmItems: { text: string; url: string | null }[] =
+	(instance as { signupConfirmItems?: { text: string; url: string | null }[] })
+		.signupConfirmItems ?? [];
+
+/** 開いたリンクの項目（番号） */
+const openedItems = reactive(new Set<number>());
+
+/** チェックした項目（番号 → チェックしたか） */
+const checkedItems = reactive<Record<number, boolean>>({});
+
+/** いまの段。確認項目も利用規約もなければ、最初から入力の段 */
+let step: "confirm" | "form" = $ref(
+	confirmItems.length > 0 || instance.tosUrl ? "confirm" : "form",
+);
+
+/** 1 段目の項目にすべてチェックしたか */
+const allConfirmed = $computed(
+	(): boolean =>
+		confirmItems.every((_, index) => checkedItems[index] === true) &&
+		(!instance.tosUrl || ToSAgreement),
 );
 
 const emit = defineEmits<{
@@ -317,8 +425,9 @@ let recaptcha = $ref();
 let username: string = $ref("");
 let password: string = $ref("");
 let retypedPassword: string = $ref("");
-let invitationCode: string = $ref("");
 let email = $ref("");
+let selfIntroduction: string = $ref("");
+let requestMessage: string = $ref("");
 let usernameState:
 	| null
 	| "wait"
@@ -328,7 +437,6 @@ let usernameState:
 	| "invalid-format"
 	| "min-range"
 	| "max-range" = $ref(null);
-let invitationState: null | "entered" = $ref(null);
 let emailState:
 	| null
 	| "wait"
@@ -350,20 +458,18 @@ let reCaptchaResponse = $ref(null);
 const shouldDisableSubmitting = $computed((): boolean => {
 	return (
 		submitting ||
-		(instance.tosUrl && !ToSAgreement) ||
+		!allConfirmed ||
 		(instance.enableHcaptcha && !hCaptchaResponse) ||
 		(instance.enableRecaptcha && !reCaptchaResponse) ||
-		passwordRetypeState === "not-match"
+		passwordRetypeState === "not-match" ||
+		// 登録申請では、自分を示す情報とメッセージのどちらか一方は必要（D6）
+		(isApprovalRequest &&
+			selfIntroduction.trim() === "" &&
+			requestMessage.trim() === "") ||
+		(isApprovalRequest &&
+			(selfIntroduction.length > TEXT_MAX || requestMessage.length > TEXT_MAX))
 	);
 });
-
-function onChangeInvitationCode(): void {
-	if (invitationCode === "") {
-		invitationState = null;
-		return;
-	}
-	invitationState = "entered";
-}
 
 function onChangeUsername(): void {
 	if (username === "") {
@@ -460,7 +566,11 @@ function onSubmit(): void {
 			username,
 			password,
 			emailAddress: email,
-			invitationCode,
+			invitationCode: props.invitationCode ?? "",
+			confirmItemsAgreed: confirmItems.length > 0 ? allConfirmed : undefined,
+			...(isApprovalRequest
+				? { selfIntroduction, message: requestMessage }
+				: {}),
 			"hcaptcha-response": hCaptchaResponse,
 			"g-recaptcha-response": reCaptchaResponse,
 		},
@@ -472,7 +582,15 @@ function onSubmit(): void {
 			const completedImmediately =
 				res != null && typeof res === "object" && "id" in res;
 
-			if (instance.emailRequiredForSignup && !completedImmediately) {
+			if (isApprovalRequest) {
+				// 登録申請: アカウントはまだない。確認メールのリンクで申請が送られる
+				os.alert({
+					type: "success",
+					title: "確認メールを送りました",
+					text: `${email} に確認メールを送りました。メールのリンクを開くと、登録申請が送信されます。リンクは 7 日間有効です。`,
+				});
+				emit("signupEmailPending");
+			} else if (instance.emailRequiredForSignup && !completedImmediately) {
 				os.alert({
 					type: "success",
 					title: i18n.ts._signup.almostThere,
@@ -514,6 +632,22 @@ function onSubmit(): void {
 .qlvuhzng {
 	.captcha {
 		margin: 1rem 0;
+	}
+
+	.lead {
+		font-size: 0.9em;
+		opacity: 0.85;
+	}
+
+	.confirmItem {
+		padding: 10px 12px;
+		border-radius: 8px;
+		background: var(--panel);
+	}
+
+	.confirmText {
+		margin-bottom: 8px;
+		white-space: pre-wrap;
 	}
 }
 </style>

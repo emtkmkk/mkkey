@@ -406,6 +406,17 @@ export const routes = [
 		component: page(() => import("./pages/signup-complete.vue")),
 	},
 	{
+		// 招待 URL。開くとコードが入った登録フォームになる（D19）
+		path: "/invite/:code",
+		component: page(() => import("./pages/invite.vue")),
+	},
+	{
+		// 登録申請の状況確認ページ。メールのリンクの鍵で開く（アカウントなしで使う）。
+		// key は Vue の予約語で props に渡らないので accessKey にする
+		path: "/signup-request/:accessKey",
+		component: page(() => import("./pages/signup-request.vue")),
+	},
+	{
 		path: "/verify-email/:code",
 		component: page(() => import("./pages/verify-email.vue")),
 	},
@@ -626,6 +637,12 @@ export const routes = [
 				path: "/emojis",
 				name: "emojis",
 				component: page(() => import("./pages/admin/emojis.vue")),
+			},
+			{
+				// 登録申請の審査（承認制の登録）
+				path: "/signup-requests",
+				name: "signup-requests",
+				component: page(() => import("./pages/admin/signup-requests.vue")),
 			},
 			{
 				// 絵文字申請 1 件の審査（通知を押したときにも開く）。kind は add / import

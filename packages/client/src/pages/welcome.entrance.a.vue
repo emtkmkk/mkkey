@@ -57,7 +57,7 @@
 							data-cy-signup
 							style="margin-right: 0.75rem"
 							@click="signup()"
-							>{{ i18n.ts.signup }}</MkButton
+							>{{ signupButtonLabel() }}</MkButton
 						>
 						<MkButton
 							inline
@@ -112,6 +112,7 @@ import { host, instanceName } from "@/config";
 import * as os from "@/os";
 import number from "@/filters/number";
 import { i18n } from "@/i18n";
+import { signupButtonLabel } from "@/scripts/signup-label";
 
 let meta = $ref();
 let stats = $ref();

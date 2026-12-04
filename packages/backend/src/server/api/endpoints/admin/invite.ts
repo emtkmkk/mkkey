@@ -1,3 +1,16 @@
+/**
+ * @packageDocumentation
+ *
+ * 招待コード（招待 URL）を発行する API（`admin/invite`）。
+ *
+ * @remarks
+ * - 名前は admin だが、条件を満たした一般ユーザーも使える（ヘルプメニューの「招待」）。
+ *   条件：登録からの経過時間と投稿数、`canInvite`、サイレンスでないこと。1 日以内にログインした管理者がいること。
+ * - 発行したコードは 24 時間有効で、その間は何度でも使える（services/registration-ticket）。
+ * - 応答の `url` は招待 URL。開くと、そのコードが入った登録画面になる。
+ *
+ * @internal
+ */
 import rndstr from "rndstr";
 import { ApiError } from "../../error.js";
 import define from "../../define.js";
@@ -5,6 +18,7 @@ import { RegistrationTickets, Users } from "@/models/index.js";
 import { genId } from "@/misc/gen-id.js";
 import { MoreThan } from "typeorm";
 import { USER_HALFSLEEP_THRESHOLD } from "@/const.js";
+import { invitationUrl } from "@/services/registration-ticket.js";
 
 export const meta = {
 	tags: ["admin"],
@@ -25,6 +39,11 @@ export const meta = {
 				example: "2ERUA5VR",
 				maxLength: 8,
 				minLength: 8,
+			},
+			url: {
+				type: "string",
+				optional: false,
+				nullable: false,
 			},
 		},
 	},
@@ -88,7 +107,9 @@ export default define(meta, paramDef, async (ps, me) => {
 		inviteUserId: me.id,
 	});
 
+	// url は招待 URL（D20: ユーザーが作る招待も URL で渡す）。code は他のクライアントのために残す
 	return {
 		code,
+		url: invitationUrl(code),
 	};
 });

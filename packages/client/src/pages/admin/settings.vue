@@ -65,14 +65,22 @@
 						</FormTextarea>
 
 						<FormSection>
-							<FormSwitch
-								v-model="enableRegistration"
+							<MkRadios
+								v-model="registrationMode"
 								class="_formBlock"
 							>
-								<template #label>{{
-									i18n.ts.enableRegistration
-								}}</template>
-							</FormSwitch>
+								<template #label>登録方式</template>
+								<option value="open">誰でも登録できる</option>
+								<option value="approval">
+									承認制（トップページからは登録申請。招待 URL からは審査なし）
+								</option>
+								<option value="inviteOnly">招待 URL からのみ</option>
+							</MkRadios>
+							<FormInfo
+								v-if="registrationMode === 'approval'"
+								class="_formBlock"
+								>登録申請ではメールアドレスの確認が必須です。申請は「登録申請」の画面で審査します。</FormInfo
+							>
 
 							<FormSwitch
 								v-model="emailRequiredForSignup"
@@ -82,6 +90,54 @@
 									i18n.ts.emailRequiredForSignup
 								}}</template>
 							</FormSwitch>
+						</FormSection>
+
+						<FormSection>
+							<template #label>登録前の確認項目</template>
+							<div class="_formBlock" :class="$style.confirmHint">
+								登録（登録申請）の最初の画面で、上から順に出して、それぞれにチェックしてもらいます。リンク先 URL を入れた項目は、そのリンクを開くまでチェックできません（サーバールールのページなど）。URL を空にすると、念押しの文になります（よく却下の理由になる点など）。
+							</div>
+							<div
+								v-for="(item, index) in signupConfirmItems"
+								:key="index"
+								class="_formBlock"
+								:class="$style.confirmRow"
+							>
+								<FormTextarea v-model="item.text">
+									<template #label>文 {{ index + 1 }}</template>
+								</FormTextarea>
+								<FormInput v-model="item.url" type="url">
+									<template #label>リンク先 URL（任意）</template>
+								</FormInput>
+								<div :class="$style.confirmRowButtons">
+									<MkButton
+										inline
+										small
+										:disabled="index === 0"
+										@click="moveConfirmItem(index, -1)"
+										><i class="ph-arrow-up ph-bold"></i
+									></MkButton>
+									<MkButton
+										inline
+										small
+										:disabled="index === signupConfirmItems.length - 1"
+										@click="moveConfirmItem(index, 1)"
+										><i class="ph-arrow-down ph-bold"></i
+									></MkButton>
+									<MkButton
+										inline
+										small
+										danger
+										@click="signupConfirmItems.splice(index, 1)"
+										><i class="ph-trash ph-bold"></i> 消す</MkButton
+									>
+								</div>
+							</div>
+							<MkButton
+								class="_formBlock"
+								@click="signupConfirmItems.push({ text: '', url: '' })"
+								><i class="ph-plus ph-bold"></i> 項目を足す</MkButton
+							>
 						</FormSection>
 
 						<FormSection>
@@ -475,6 +531,9 @@ import FormSection from "@/components/form/section.vue";
 import FormSplit from "@/components/form/split.vue";
 import FormSuspense from "@/components/form/suspense.vue";
 import MkRadios from "@/components/form/radios.vue";
+import MkButton from "@/components/MkButton.vue";
+// NB: 「VAPID 鍵を自動生成」ボタンが FormButton の名前で使っているのに読み込まれていなかったので、ここで読み込む
+import FormButton from "@/components/MkButton.vue";
 import * as os from "@/os";
 import { fetchInstance } from "@/instance";
 import { i18n } from "@/i18n";
@@ -502,7 +561,23 @@ let customSplashIcons: string = $ref("");
 let cacheRemoteFiles: boolean = $ref(false);
 let localDriveCapacityMb: any = $ref(0);
 let remoteDriveCapacityMb: any = $ref(0);
-let enableRegistration: boolean = $ref(false);
+/** 登録方式（open / approval / inviteOnly） */
+let registrationMode: "open" | "approval" | "inviteOnly" = $ref("open");
+/** 登録前の確認項目。url は入力欄のため空文字も入る（保存時に空なら null にする） */
+let signupConfirmItems: { text: string; url: string }[] = $ref([]);
+
+/**
+ * 確認項目を上下に動かす。
+ *
+ * @param index - 動かす項目
+ * @param delta - -1 で上、1 で下
+ */
+function moveConfirmItem(index: number, delta: -1 | 1): void {
+	const to = index + delta;
+	if (to < 0 || to >= signupConfirmItems.length) return;
+	const [item] = signupConfirmItems.splice(index, 1);
+	signupConfirmItems.splice(to, 0, item);
+}
 let emailRequiredForSignup: boolean = $ref(false);
 let enableServiceWorker: boolean = $ref(false);
 let swPublicKey: any = $ref(null);
@@ -543,7 +618,14 @@ async function init() {
 	cacheRemoteFiles = meta.cacheRemoteFiles;
 	localDriveCapacityMb = meta.driveCapacityPerLocalUserMb;
 	remoteDriveCapacityMb = meta.driveCapacityPerRemoteUserMb;
-	enableRegistration = !meta.disableRegistration;
+	// registrationMode を返さない古いサーバーでは、disableRegistration から読む
+	registrationMode =
+		meta.registrationMode ??
+		(meta.disableRegistration ? "inviteOnly" : "open");
+	signupConfirmItems = (meta.signupConfirmItems ?? []).map((item) => ({
+		text: item.text,
+		url: item.url ?? "",
+	}));
 	emailRequiredForSignup = meta.emailRequiredForSignup;
 	enableServiceWorker = meta.enableServiceWorker;
 	swPublicKey = meta.swPublickey;
@@ -606,7 +688,14 @@ function save() {
 		cacheRemoteFiles,
 		localDriveCapacityMb: parseInt(localDriveCapacityMb, 10),
 		remoteDriveCapacityMb: parseInt(remoteDriveCapacityMb, 10),
-		disableRegistration: !enableRegistration,
+		// disableRegistration はサーバーが registrationMode に合わせてそろえる
+		registrationMode,
+		signupConfirmItems: signupConfirmItems
+			.filter((item) => item.text.trim() !== "")
+			.map((item) => ({
+				text: item.text.trim(),
+				url: item.url.trim() === "" ? null : item.url.trim(),
+			})),
 		emailRequiredForSignup,
 		enableServiceWorker,
 		swPublicKey,
@@ -641,3 +730,22 @@ definePageMetadata({
 	icon: "ph-gear-six ph-bold ph-lg",
 });
 </script>
+
+<style lang="scss" module>
+.confirmHint {
+	font-size: 0.85em;
+	opacity: 0.8;
+}
+
+.confirmRow {
+	padding: 12px;
+	border-radius: 8px;
+	background: var(--panel);
+}
+
+.confirmRowButtons {
+	display: flex;
+	gap: 6px;
+	margin-top: 8px;
+}
+</style>

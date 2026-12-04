@@ -103,6 +103,8 @@ import { AtprotoRepoSeq } from "@/models/entities/atproto-repo-seq.js";
 import { AtprotoBlob } from "@/models/entities/atproto-blob.js";
 import { AtprotoActor } from "@/models/entities/atproto-actor.js";
 import { AccountDeletionSchedule } from "@/models/entities/account-deletion-schedule.js";
+import { SignupRequestMessage } from "@/models/entities/signup-request-message.js";
+import { SignupRejection } from "@/models/entities/signup-rejection.js";
 
 import { entities as charts } from "@/services/chart/entities.js";
 import { envOption } from "../env.js";
@@ -206,6 +208,8 @@ export const entities = [
 	AtprotoBlob,
 	AtprotoActor,
 	AccountDeletionSchedule,
+	SignupRequestMessage,
+	SignupRejection,
 	Hashtag,
 	SwSubscription,
 	AbuseUserReport,

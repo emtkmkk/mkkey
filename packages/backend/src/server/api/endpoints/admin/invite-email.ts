@@ -7,6 +7,7 @@
  * - `disableRegistration` と `emailRequiredForSignup` が両方ONのときのみ有効。
  * - 利用時は確認メールなしで即時登録し、成功時にチケットを削除する（1回限り・有効期限なし）。
  * - メール必須登録がOFFのときは本機能全体を無効とする。
+ * - 応答の `url` は招待 URL（開くとコードが入った登録画面になる）。`code` は他のクライアントのために残す。
  *
  * @internal
  */
@@ -17,7 +18,10 @@ import { RegistrationTickets, Users } from "@/models/index.js";
 import { genId } from "@/misc/gen-id.js";
 import { fetchMeta } from "@/misc/fetch-meta.js";
 import { validateEmailForAccount } from "@/services/validate-email-for-account.js";
-import { normalizeInvitationEmail } from "@/services/registration-ticket.js";
+import {
+	invitationUrl,
+	normalizeInvitationEmail,
+} from "@/services/registration-ticket.js";
 import { MoreThan } from "typeorm";
 import { USER_HALFSLEEP_THRESHOLD } from "@/const.js";
 
@@ -42,6 +46,11 @@ export const meta = {
 				minLength: 8,
 			},
 			allowedEmail: {
+				type: "string",
+				optional: false,
+				nullable: false,
+			},
+			url: {
 				type: "string",
 				optional: false,
 				nullable: false,
@@ -126,5 +135,6 @@ export default define(meta, paramDef, async (ps, me) => {
 	return {
 		code,
 		allowedEmail: normalizedEmail,
+		url: invitationUrl(code),
 	};
 });

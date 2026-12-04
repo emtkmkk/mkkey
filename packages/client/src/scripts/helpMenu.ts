@@ -15,6 +15,7 @@ import * as os from "@/os";
 import XTutorial from "../components/MkTutorialDialog.vue";
 import { $i } from "@/account";
 import { i18n } from "@/i18n";
+import { showInvitation } from "@/scripts/invitation";
 import { resetPwaInstallPromptSuppression } from "@/scripts/pwa-install-prompt";
 import {
 	MenuButton,
@@ -75,10 +76,8 @@ export function openHelpMenu_(ev: MouseEvent) {
 						action: async () => {
 							os.api("admin/invite")
 								.then((x) => {
-									os.alert({
-										type: "info",
-										text: `${x.code}\n\n${i18n.ts.inviteCodeExpiryNote}`,
-									});
+									// 招待は URL で渡す（D20）。コピーしてから見せる
+									showInvitation(x, i18n.ts.inviteCodeExpiryNote);
 								})
 								.catch((err) => {
 									os.alert({

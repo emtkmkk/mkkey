@@ -31,7 +31,7 @@
 					</div>
 					<div class="action">
 						<button class="_buttonPrimary" @click="signup()">
-							{{ i18n.ts.signup }}
+							{{ signupButtonLabel() }}
 						</button>
 						<button class="_button" @click="signin()">
 							{{ i18n.ts.login }}
@@ -89,6 +89,7 @@ import XSigninDialog from "@/components/MkSigninDialog.vue";
 import XSignupDialog from "@/components/MkSignupDialog.vue";
 import MkButton from "@/components/MkButton.vue";
 import { i18n } from "@/i18n";
+import { signupButtonLabel } from "@/scripts/signup-label";
 
 export default defineComponent({
 	components: {
@@ -126,6 +127,8 @@ export default defineComponent({
 				limit: 10,
 			},
 			i18n,
+			// 承認制なら「登録申請」
+			signupButtonLabel,
 		};
 	},
 

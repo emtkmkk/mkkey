@@ -80,7 +80,8 @@ const nodeinfo2 = async () => {
 			inbound: [] as string[],
 			outbound: ["atom1.0", "rss2.0"],
 		},
-		openRegistrations: !meta.disableRegistration,
+		// 承認制でも申請は受け付けているので、招待のみのときだけ閉じていると伝える
+		openRegistrations: meta.registrationMode !== "inviteOnly",
 		usage: {
 			users: { total, activeHalfyear, activeMonth },
 			localPosts,

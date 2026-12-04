@@ -29,8 +29,9 @@ export async function getInstance(response: Entity.Instance) {
 		},
 		thumbnail: response.thumbnail || "https://http.cat/404",
 		languages: meta.langs,
-		registrations: !meta.disableRegistration || response.registrations,
-		approval_required: !response.registrations,
+		// 承認制でも申請は受け付けているので registrations は true、approval_required で承認制だと伝える
+		registrations: meta.registrationMode !== "inviteOnly",
+		approval_required: meta.registrationMode === "approval",
 		invites_enabled: response.registrations,
 		configuration: {
 			accounts: {

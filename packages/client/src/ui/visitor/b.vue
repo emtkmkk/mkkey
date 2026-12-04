@@ -59,7 +59,7 @@
 				>
 				<div class="action">
 					<button class="_buttonPrimary" @click="signup()">
-						{{ i18n.ts.signup }}
+						{{ signupButtonLabel() }}
 					</button>
 					<button class="_button" @click="signin()">
 						{{ i18n.ts.login }}
@@ -95,6 +95,7 @@ import {
 	setPageMetadata,
 } from "@/scripts/page-metadata";
 import { i18n } from "@/i18n";
+import { signupButtonLabel } from "@/scripts/signup-label";
 
 const DESKTOP_THRESHOLD = 1000;
 

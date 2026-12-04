@@ -79,6 +79,10 @@ import * as ep___admin_sendModMail from "./endpoints/admin/send-mod-mail.js";
 import * as ep___admin_serverInfo from "./endpoints/admin/server-info.js";
 import * as ep___admin_showModerationLogs from "./endpoints/admin/show-moderation-logs.js";
 import * as ep___admin_showUser from "./endpoints/admin/show-user.js";
+import * as ep___admin_signupRequests_list from "./endpoints/admin/signup-requests/list.js";
+import * as ep___admin_signupRequests_approve from "./endpoints/admin/signup-requests/approve.js";
+import * as ep___admin_signupRequests_reject from "./endpoints/admin/signup-requests/reject.js";
+import * as ep___admin_signupRequests_sendMessage from "./endpoints/admin/signup-requests/send-message.js";
 import * as ep___admin_showUsers from "./endpoints/admin/show-users.js";
 import * as ep___admin_moderationWarningUser from "./endpoints/admin/moderation-warning-user.js";
 import * as ep___admin_unmoderationWarningUser from "./endpoints/admin/unmoderation-warning-user.js";
@@ -527,6 +531,10 @@ const eps = [
 	["admin/get-performance-incident-prompt", ep___admin_getPerformanceIncidentPrompt],
 	["admin/show-moderation-logs", ep___admin_showModerationLogs],
 	["admin/show-user", ep___admin_showUser],
+	["admin/signup-requests/list", ep___admin_signupRequests_list],
+	["admin/signup-requests/approve", ep___admin_signupRequests_approve],
+	["admin/signup-requests/reject", ep___admin_signupRequests_reject],
+	["admin/signup-requests/send-message", ep___admin_signupRequests_sendMessage],
 	["admin/show-users", ep___admin_showUsers],
 	["admin/moderation-warning-user", ep___admin_moderationWarningUser],
 	["admin/unmoderation-warning-user", ep___admin_unmoderationWarningUser],

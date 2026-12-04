@@ -21,7 +21,7 @@
 				</div>
 				<div class="action">
 					<button class="_button primary" @click="signup()">
-						{{ i18n.ts.signup }}
+						{{ signupButtonLabel() }}
 					</button>
 					<button class="_button" @click="signin()">
 						{{ i18n.ts.login }}
@@ -84,6 +84,7 @@ import MkButton from "@/components/MkButton.vue";
 import { ColdDeviceStorage } from "@/store";
 import { mainRouter } from "@/router";
 import { i18n } from "@/i18n";
+import { signupButtonLabel } from "@/scripts/signup-label";
 
 const DESKTOP_THRESHOLD = 1100;
 
@@ -108,6 +109,8 @@ export default defineComponent({
 			mainRouter,
 			isDesktop: window.innerWidth >= DESKTOP_THRESHOLD,
 			i18n,
+			// 承認制なら「登録申請」
+			signupButtonLabel,
 		};
 	},
 

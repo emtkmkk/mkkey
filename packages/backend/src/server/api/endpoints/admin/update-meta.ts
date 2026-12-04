@@ -32,6 +32,22 @@ export const paramDef = {
 	type: "object",
 	properties: {
 		disableRegistration: { type: "boolean", nullable: true },
+		registrationMode: {
+			type: "string",
+			enum: ["open", "approval", "inviteOnly"],
+		},
+		signupConfirmItems: {
+			type: "array",
+			maxItems: 16,
+			items: {
+				type: "object",
+				properties: {
+					text: { type: "string", minLength: 1, maxLength: 512 },
+					url: { type: "string", nullable: true, maxLength: 512 },
+				},
+				required: ["text"],
+			},
+		},
 		disableLocalTimeline: { type: "boolean", nullable: true },
 		disableRecommendedTimeline: { type: "boolean", nullable: true },
 		disableGlobalTimeline: { type: "boolean", nullable: true },
@@ -207,8 +223,24 @@ export default define(meta, paramDef, async (ps, me) => {
 	const set = {} as Partial<Meta>;
 	let shouldBumpReactionNormalizeCacheVersion = false;
 
-	if (typeof ps.disableRegistration === "boolean") {
+	// 登録方式。disableRegistration は registrationMode !== "open" と同じ値にそろえる。
+	// 古いクライアントが disableRegistration だけを送ってきたときは、招待のみ／誰でもに読み替える
+	if (ps.registrationMode !== undefined) {
+		set.registrationMode = ps.registrationMode;
+		set.disableRegistration = ps.registrationMode !== "open";
+	} else if (typeof ps.disableRegistration === "boolean") {
 		set.disableRegistration = ps.disableRegistration;
+		set.registrationMode = ps.disableRegistration ? "inviteOnly" : "open";
+	}
+
+	if (ps.signupConfirmItems !== undefined) {
+		// 空白だけの文は捨て、URL が空文字なら「リンクなし」として null にする
+		set.signupConfirmItems = ps.signupConfirmItems
+			.map((item) => ({
+				text: item.text.trim(),
+				url: item.url?.trim() ? item.url.trim() : null,
+			}))
+			.filter((item) => item.text !== "");
 	}
 
 	if (typeof ps.disableLocalTimeline === "boolean") {

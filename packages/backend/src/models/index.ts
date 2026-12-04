@@ -86,6 +86,8 @@ import { AtprotoRepoSeq } from "./entities/atproto-repo-seq.js";
 import { AtprotoBlob } from "./entities/atproto-blob.js";
 import { AtprotoActor } from "./entities/atproto-actor.js";
 import { AccountDeletionSchedule } from "./entities/account-deletion-schedule.js";
+import { SignupRequestMessage } from "./entities/signup-request-message.js";
+import { SignupRejection } from "./entities/signup-rejection.js";
 
 export const Announcements = db.getRepository(Announcement);
 export const AnnouncementReads = db.getRepository(AnnouncementRead);
@@ -176,3 +178,7 @@ export const AtprotoBlobs = db.getRepository(AtprotoBlob);
 export const AtprotoActors = db.getRepository(AtprotoActor);
 /** ローカルのアカウント削除の予約 */
 export const AccountDeletionSchedules = db.getRepository(AccountDeletionSchedule);
+/** 登録申請についての運営と申請者とのやりとり */
+export const SignupRequestMessages = db.getRepository(SignupRequestMessage);
+/** 登録申請を却下したメールアドレス（ハッシュ）の記録 */
+export const SignupRejections = db.getRepository(SignupRejection);

@@ -109,6 +109,26 @@ export const meta = {
 				optional: false,
 				nullable: false,
 			},
+			registrationMode: {
+				type: "string",
+				optional: false,
+				nullable: false,
+				enum: ["open", "approval", "inviteOnly"],
+			},
+			signupConfirmItems: {
+				type: "array",
+				optional: false,
+				nullable: false,
+				items: {
+					type: "object",
+					optional: false,
+					nullable: false,
+					properties: {
+						text: { type: "string", optional: false, nullable: false },
+						url: { type: "string", optional: false, nullable: true },
+					},
+				},
+			},
 			disableLocalTimeline: {
 				type: "boolean",
 				optional: false,
@@ -543,6 +563,8 @@ export default define(meta, paramDef, async (ps, me) => {
 		privateMode: instance.privateMode,
 
 		disableRegistration: instance.disableRegistration,
+		registrationMode: instance.registrationMode,
+		signupConfirmItems: instance.signupConfirmItems,
 		disableLocalTimeline: instance.disableLocalTimeline,
 		disableRecommendedTimeline: instance.disableRecommendedTimeline,
 		disableGlobalTimeline: instance.disableGlobalTimeline,

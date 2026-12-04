@@ -97,8 +97,9 @@ async function buildInstanceInfoPayload(): Promise<Record<string, unknown>> {
 		},
 		thumbnail: meta.logoImageUrl,
 		languages: meta.langs,
-		registrations: !meta.disableRegistration,
-		approval_required: false,
+		// 承認制でも申請は受け付けているので registrations は true、approval_required で承認制だと伝える
+		registrations: meta.registrationMode !== "inviteOnly",
+		approval_required: meta.registrationMode === "approval",
 		invites_enabled: false,
 		configuration: {
 			accounts: {

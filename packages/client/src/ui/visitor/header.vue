@@ -64,7 +64,7 @@
 						><span>{{ i18n.ts.search }}</span>
 					</button>
 					<button class="_buttonPrimary signup" @click="signup()">
-						{{ i18n.ts.signup }}
+						{{ signupButtonLabel() }}
 					</button>
 					<button class="_button login" @click="signin()">
 						{{ i18n.ts.login }}
@@ -112,6 +112,7 @@ import * as os from "@/os";
 import { instance } from "@/instance";
 import { search } from "@/scripts/search";
 import { i18n } from "@/i18n";
+import { signupButtonLabel } from "@/scripts/signup-label";
 
 export default defineComponent({
 	props: {
@@ -125,6 +126,8 @@ export default defineComponent({
 			narrow: null,
 			showMenu: false,
 			i18n,
+			// 承認制なら「登録申請」
+			signupButtonLabel,
 			isTimelineAvailable:
 				!instance.disableLocalTimeline ||
 				!instance.disableRecommendedTimeline ||

@@ -200,25 +200,9 @@
 					</div>
 				</section>
 
-                               <div
-                                       v-if="
-                                               !$store.state.hiddenReactionDeckAndRecent &&
-                                               tab === 'index' &&
-                                               searchResultCustom.length <= 0 &&
-                                               (q == null || q === '')
-                                       "
-                                       class="group index"
-                               >
-					<template
-						v-if="
-							!showPinned ||
-							(pinned2?.length ?? 0) +
-								(pinned3?.length ?? 0) +
-								(pinned4?.length ?? 0) +
-								(pinned5?.length ?? 0) ===
-								0
-						"
-					>
+				<!-- 区分は pickerSectionKeys の順に描く（並び順の設定もここに反映される） -->
+				<template v-for="sectionKey in pickerSectionKeys" :key="sectionKey">
+					<template v-if="sectionKey === 'indexLegacy'">
 						<section v-if="showPinned">
 							<div class="body">
 								<template
@@ -323,7 +307,7 @@
 							</div>
 						</section>
 					</template>
-					<template v-else>
+					<template v-if="sectionKey === 'pinned1'">
                                                 <XSection
                                                         key="pinned:1"
                                                         data-section="pinned1"
@@ -351,6 +335,8 @@
 								} `
 							}}</XSection
 						>
+					</template>
+					<template v-if="sectionKey === 'pinned2'">
                                                 <XSection
                                                         key="pinned:2"
                                                         data-section="pinned2"
@@ -378,6 +364,8 @@
 								} `
 							}}</XSection
 						>
+					</template>
+					<template v-if="sectionKey === 'pinned3'">
                                                 <XSection
                                                         v-if="
                                                                 pinned3?.length != 0 &&
@@ -405,6 +393,8 @@
 								} `
 							}}</XSection
 						>
+					</template>
+					<template v-if="sectionKey === 'pinned4'">
                                                 <XSection
                                                         v-if="
                                                                 pinned4?.length != 0 &&
@@ -432,6 +422,8 @@
 								} `
 							}}</XSection
 						>
+					</template>
+					<template v-if="sectionKey === 'pinned5'">
                                                 <XSection
                                                         v-if="
                                                                 pinned5?.length != 0 &&
@@ -459,6 +451,8 @@
 								} `
 							}}</XSection
 						>
+					</template>
+					<template v-if="sectionKey === 'recentlyUsed'">
                                                 <XSection
                                                         v-if="
                                                                 recentlyUsedEmojis?.length != 0 &&
@@ -481,15 +475,11 @@
 							>{{ i18n.ts.recentUsed }}</XSection
 						>
 					</template>
-				</div>
-                               <div
-                                       v-if="
-                                               searchResultCustom.length <= 0 &&
-                                               (q == null || q === '')
-                                       "
-                                       class="group"
-                               >
-					<header>{{ i18n.ts.customEmojis }}</header>
+					<div v-if="sectionKey === 'header:custom'" class="groupStart">
+						<header>{{ i18n.ts.customEmojis }}</header>
+					</div>
+					<div v-if="sectionKey === 'footer:custom'" class="groupEnd"></div>
+					<template v-if="sectionKey === 'recentlyAddEmojis'">
                                         <XSection
                                                 key="custom:recentlyAddEmojis"
                                                 data-section="recentlyAddEmojis"
@@ -517,6 +507,8 @@
 						@chosen="chosen"
 						>{{ i18n.ts.recentlyAddEmojis }}</XSection
 					>
+					</template>
+					<template v-if="sectionKey === 'recentlyPopularReactions'">
                                         <XSection
                                                 v-if="
                                                         recentlyPopularReactionsFiltered &&
@@ -534,7 +526,9 @@
 						@chosen="chosen"
 						>{{ i18n.ts.recentlyPopularReactions }}</XSection
 					>
+					</template>
                                         <XSection
+                                                v-if="sectionKey === 'random'"
                                                 v-once
                                                 data-section="random"
                                                 key="custom:random"
@@ -544,6 +538,7 @@
 						>{{ i18n.ts.random }}</XSection
 					>
                                         <XSection
+                                                v-if="sectionKey === 'followedCategories'"
                                                 v-once
                                                 v-for="category in followCategories"
                                                 :key="'custom:' + category.id"
@@ -553,8 +548,8 @@
 						@chosen="chosen"
 						>{{ category.name }}</XSection
 					>
-					<template v-if="!$store.state.categoryHidden">
                                                 <XSection
+                                                        v-if="sectionKey === 'customCategories'"
                                                         v-once
                                                         v-for="category in customEmojiCategories"
                                                         :key="'custom:' + category"
@@ -569,7 +564,7 @@
 							>{{ category || i18n.ts.other }}</XSection
 						>
 
-						<template v-if="!$store.state.nullCategoryHidden">
+						<template v-if="sectionKey === 'uncategorized' && !$store.state.nullCategoryHidden">
 							<template v-if="addedOrderCategoryEnabled">
 								<XSection
 									v-for="(section, index) in addedOrderEmojiSections"
@@ -1092,14 +1087,8 @@
 								</template>
 							</template>
 						</template>
-					</template>
-				</div>
                                <div
-                                       v-if="
-                                               searchResultCustom.length <= 0 &&
-                                               (q == null || q === '') &&
-                                               !$store.state.categoryHidden
-                                       "
+                                       v-if="sectionKey === 'unicode'"
                                        class="group"
                                        data-section="unicode"
                                >
@@ -1120,6 +1109,7 @@
                                                }}</XSection
                                        >
                                 </div>
+				</template>
 			</div>
                         <div class="tabs">
 				<button
@@ -1168,8 +1158,16 @@
  * 無ければサーバーで探す（非同期。後から始めた検索があれば前の結果は捨てる）。
  * CHANGED（2026-11-22）: 以前は辞書が無いと「辞書データがありません」と出して検索できず、
  * `@` を初めて打ったときに辞書の取得設定を「全部」に切り替えていた。どちらもやめた。
+ *
+ * 一覧の区分（ピン留め・最近使った・カテゴリ・Unicode など）は {@link pickerSectionKeys} の順に v-for で描く。
+ * カテゴリ並び順（`enableEmojiPickerOrder` / `emojiPickerOrder`）もここで反映するので、DOM の順＝見た目の順＝Tab の移動順になる。
+ * CHANGED（2026-12-04）: 以前は描画後に DOM 要素を `.emojis` 直下へ付け替えていたが、
+ * Vue の差分更新とぶつかって、検索中に古い区分が残る・更新が壊れる等が起きうるのでやめた。
+ * あわせて「カスタム絵文字」のまとまり（`.group`）は、上端と下端だけの要素（`header:custom` / `footer:custom`）に分けた。
+ * 並び替えが無効なときの見た目は以前と同じ寸法になるようにしてある。
  */
-import { ref, unref, computed, watch, onMounted, onBeforeUnmount, nextTick } from "vue";
+import { ref, unref, computed, watch, onMounted } from "vue";
+import { resolveEmojiPickerSectionOrder } from "@/scripts/emoji-picker-order";
 import * as Misskey from "calckey-js";
 import XSection from "@/components/MkEmojiPicker.section.vue";
 import {
@@ -1463,6 +1461,89 @@ const searchResultCustomStart = ref<Misskey.entities.CustomEmoji[]>([]);
 const searchResultUnicode = ref<UnicodeEmojiDef[]>([]);
 const searchResultUnicodeStart = ref<UnicodeEmojiDef[]>([]);
 const tab = ref<"index" | "custom" | "unicode" | "tags">("index");
+
+/** ピン留め・最近使った絵文字の区分（以前の `.group.index` にあったもの） */
+const INDEX_SECTIONS = new Set([
+	"pinned1",
+	"pinned2",
+	"pinned3",
+	"pinned4",
+	"pinned5",
+	"recentlyUsed",
+]);
+
+/** 「カスタム絵文字」のまとまり（以前の `.group`）にあった区分 */
+const CUSTOM_GROUP_SECTIONS = new Set([
+	"recentlyAddEmojis",
+	"recentlyPopularReactions",
+	"random",
+	"followedCategories",
+	"customCategories",
+	"uncategorized",
+]);
+
+/**
+ * 一覧に描く区分の順番
+ *
+ * @remarks
+ * テンプレートはこの順に `sectionKey === '区分'` のブロックを描く。区分以外に次の値が入る。
+ * - `indexLegacy`: ピン留めが 1 つだけ等のときの簡易表示（ピン留め・よく使う・最近使った）。ピン留め系の区分の代わりに先頭へ出す
+ * - `header:custom` / `footer:custom`: 以前の「カスタム絵文字」のまとまり（`.group`）の上端（区切り線・見出し）と下端（余白）。
+ *   並び替えが無効なときだけ出す（並べ替えると下の区分と対応しなくなるため）
+ *
+ * 以前 `.group` の `v-if` にあった条件（検索中は出さない、`hiddenReactionDeckAndRecent`、`categoryHidden`）もここで見る。
+ * 区分ごとの細かい条件（ピン留めが空なら出さない等）はテンプレート側に残している。
+ * NB: `v-once` の要素（`v-for` 付きも含む）を `<template v-if>` で包むと、Vue 3.2 のコンパイラが落ちる（injectProp で TypeError）。
+ * そのためランダム・フォロー中カテゴリ・通常カテゴリの区分は、要素に直接 `v-if` を付けている。
+ */
+const pickerSectionKeys = computed<string[]>(() => {
+	// 検索中は検索結果だけを出す
+	if (searchResultCustom.value.length > 0 || q.value) return [];
+
+	const orderEnabled = defaultStore.reactiveState.enableEmojiPickerOrder.value;
+	const order = resolveEmojiPickerSectionOrder(
+		orderEnabled,
+		defaultStore.reactiveState.emojiPickerOrder.value,
+	);
+	const showIndex =
+		!defaultStore.reactiveState.hiddenReactionDeckAndRecent.value &&
+		tab.value === "index";
+	// ピン留め 2〜5 がどれも空なら、区分に分けず簡易表示にする
+	const useLegacyIndex =
+		!props.showPinned ||
+		(pinned2.value?.length ?? 0) +
+			(pinned3.value?.length ?? 0) +
+			(pinned4.value?.length ?? 0) +
+			(pinned5.value?.length ?? 0) ===
+			0;
+	const categoryHidden = defaultStore.reactiveState.categoryHidden.value;
+
+	const keys: string[] = [];
+	if (showIndex && useLegacyIndex) keys.push("indexLegacy");
+	for (const section of order) {
+		if (INDEX_SECTIONS.has(section) && (!showIndex || useLegacyIndex)) continue;
+		if (
+			categoryHidden &&
+			(section === "customCategories" ||
+				section === "uncategorized" ||
+				section === "unicode")
+		) {
+			continue;
+		}
+		// 並び替えが無効なら既定の順なので、カスタム絵文字の先頭に見出しを入れる
+		if (!orderEnabled && section === "recentlyAddEmojis") keys.push("header:custom");
+		keys.push(section);
+	}
+	if (!orderEnabled) {
+		// 以前の「カスタム絵文字」のまとまりの下端（余白）を、その最後の区分の後ろに入れる
+		let last = -1;
+		keys.forEach((key, index) => {
+			if (key === "header:custom" || CUSTOM_GROUP_SECTIONS.has(key)) last = index;
+		});
+		if (last !== -1) keys.splice(last + 1, 0, "footer:custom");
+	}
+	return keys;
+});
 const sortWord = ["a", "i", "u", "e", "o", "y"];
 let singleTapTime = undefined;
 let singleTapEmoji = undefined;
@@ -2066,117 +2147,13 @@ onMounted(() => {
        if (canRemoteSearch.value) {
                setTimeout(() => void ensureRemoteEmojiIndex(), 300);
        }
-       if (defaultStore.state.enableEmojiPickerOrder) {
-               safeReorderSections();
-       }
-       if (emojis.value) {
-               observer = new MutationObserver(() => {
-                       if (ignoreMutation) return;
-                       if (defaultStore.state.enableEmojiPickerOrder && !q.value)
-                               safeReorderSections();
-               });
-               observer.observe(emojis.value, { childList: true });
-       }
 });
-
-watch(
-       () => [
-               defaultStore.reactiveState.enableEmojiPickerOrder.value,
-               defaultStore.reactiveState.emojiPickerOrder.value,
-       ],
-       ([enabled]) => {
-               if (enabled) {
-                       if (!q.value) safeReorderSections();
-                       else restoreSections();
-               } else {
-                       restoreSections();
-               }
-       },
-       { deep: true }
-);
-
-watch(q, (nv) => {
-       if (!defaultStore.state.enableEmojiPickerOrder) return;
-       if (nv) restoreSections();
-       else safeReorderSections();
-});
-
-let original: HTMLElement[] | null = null;
-let observer: MutationObserver | null = null;
-let ignoreMutation = false;
-
-function safeReorderSections() {
-       try {
-               reorderSections();
-       } catch (err) {
-               console.error("Failed to reorder emoji sections", err);
-               restoreSections();
-       }
-}
-
-function reorderSections() {
-       if (!emojis.value) return;
-       const current = Array.from(
-               emojis.value.querySelectorAll<HTMLElement>("[data-section]")
-       );
-       original = current.slice();
-
-       const order = defaultStore.state.emojiPickerOrder;
-
-       const map: Record<string, HTMLElement[]> = {};
-       for (const el of current) {
-               const key = el.dataset.section ?? "";
-               if (!key) continue;
-               (map[key] ||= []).push(el);
-       }
-
-       ignoreMutation = true;
-       for (const el of current) {
-               el.remove();
-       }
-
-       for (const key of order) {
-               for (const k in map) {
-                       if (k === key || k.startsWith(key + "-")) {
-                               for (const el of map[k]) {
-                                       emojis.value!.appendChild(el);
-                               }
-                               delete map[k];
-                       }
-               }
-       }
-
-       nextTick(() => {
-               ignoreMutation = false;
-       });
-}
-
-function restoreSections() {
-       if (!emojis.value || !original) return;
-       ignoreMutation = true;
-       const current = Array.from(emojis.value.querySelectorAll<HTMLElement>("[data-section]"));
-       for (const el of current) {
-               el.remove();
-       }
-       original = original.filter((el) => document.body.contains(el));
-       for (const el of original) {
-               if (document.body.contains(el)) {
-                       emojis.value.appendChild(el);
-               }
-       }
-       nextTick(() => {
-               ignoreMutation = false;
-       });
-}
 
 defineExpose({
         focus,
         reset,
 });
 
-onBeforeUnmount(() => {
-       observer?.disconnect();
-});
 </script>
 
 <style lang="scss" scoped>
@@ -2260,6 +2237,24 @@ onBeforeUnmount(() => {
 
 		&::-webkit-scrollbar {
 			display: none;
+		}
+
+		// 「カスタム絵文字」のまとまりの上端と下端。以前の .group:not(.index) の padding・border と同じ寸法にする
+		> .groupStart {
+			padding-top: 0.25rem;
+			border-top: solid 0.03125rem var(--divider);
+
+			> header {
+				height: 2rem;
+				line-height: 2rem;
+				z-index: 2;
+				padding: 0 0.5rem;
+				font-size: 0.75rem;
+			}
+		}
+
+		> .groupEnd {
+			height: 0.5rem;
 		}
 
 		> .group {

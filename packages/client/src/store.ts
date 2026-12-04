@@ -1,6 +1,7 @@
 import { markRaw, ref } from "vue";
 import { Storage } from "./pizzax";
 import { Theme } from "./scripts/theme";
+import { EMOJI_PICKER_ORDER_SECTIONS } from "./scripts/emoji-picker-order";
 import { apiData } from "./os";
 
 export const postFormActions = [];
@@ -1277,21 +1278,8 @@ export const defaultStore = markRaw(
                 },
                 emojiPickerOrder: {
                         where: "account",
-                        default: [
-                                "pinned1",
-                                "pinned2",
-                                "pinned3",
-                                "pinned4",
-                                "pinned5",
-                                "recentlyUsed",
-                                "recentlyAddEmojis",
-                                "recentlyPopularReactions",
-                                "random",
-                                "followedCategories",
-                                "customCategories",
-                                "uncategorized",
-                                "unicode",
-                        ],
+                        // 区分の一覧はピッカー・設定画面と共通（並び順の既定値も兼ねる）
+                        default: [...EMOJI_PICKER_ORDER_SECTIONS] as string[],
                         createdAt: "2024/7/12",
                         page: "emoji-picker-order",
                 },

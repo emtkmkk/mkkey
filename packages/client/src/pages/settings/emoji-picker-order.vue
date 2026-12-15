@@ -74,8 +74,17 @@ interface OrderItem {
   type: EmojiPickerOrderSection;
 }
 
+/**
+ * 並び替えを有効にするか
+ *
+ * @remarks
+ * NB: getter は `reactiveState` を読む。`defaultStore.state` はリアクティブではないので、
+ * そちらを読むと値を変えても computed が作り直されず、リロードするまでスイッチと一覧が切り替わらない。
+ *
+ * @internal
+ */
 const enabled = computed<boolean>({
-  get: () => defaultStore.state.enableEmojiPickerOrder,
+  get: () => defaultStore.reactiveState.enableEmojiPickerOrder.value,
   set: (value) => {
     void defaultStore.set('enableEmojiPickerOrder', value);
   },

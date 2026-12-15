@@ -527,34 +527,36 @@
 						>{{ i18n.ts.recentlyPopularReactions }}</XSection
 					>
 					</template>
-                                        <XSection
-                                                v-if="sectionKey === 'random'"
-                                                v-once
-                                                data-section="random"
-                                                key="custom:random"
-                                                :initial-shown="false"
-						:emojis="randomSubset.map((e) => ':' + e.name + ':')"
-						@chosen="chosen"
-						>{{ i18n.ts.random }}</XSection
-					>
-                                        <XSection
-                                                v-if="sectionKey === 'followedCategories'"
-                                                v-once
-                                                v-for="category in followCategories"
-                                                :key="'custom:' + category.id"
-                                                :data-section="'followedCategories-' + category.id"
-						:initial-shown="false"
-						:emojis="category.contents"
-						@chosen="chosen"
-						>{{ category.name }}</XSection
-					>
-                                                <XSection
-                                                        v-if="sectionKey === 'customCategories'"
-                                                        v-once
-                                                        v-for="category in customEmojiCategories"
-                                                        :key="'custom:' + category"
-                                                        data-section="customCategories"
-                                                        :initial-shown="false"
+					<template v-if="sectionKey === 'random'">
+						<XSection
+							v-memo="[]"
+							data-section="random"
+							key="custom:random"
+							:initial-shown="false"
+							:emojis="randomSubset.map((e) => ':' + e.name + ':')"
+							@chosen="chosen"
+							>{{ i18n.ts.random }}</XSection
+						>
+					</template>
+					<template v-if="sectionKey === 'followedCategories'">
+						<XSection
+							v-for="category in followCategories"
+							:key="'custom:' + category.id"
+							v-memo="[]"
+							:data-section="'followedCategories-' + category.id"
+							:initial-shown="false"
+							:emojis="category.contents"
+							@chosen="chosen"
+							>{{ category.name }}</XSection
+						>
+					</template>
+					<template v-if="sectionKey === 'customCategories'">
+						<XSection
+							v-for="category in customEmojiCategories"
+							:key="'custom:' + category"
+							v-memo="[]"
+							data-section="customCategories"
+							:initial-shown="false"
 							:emojis="
 								emojisForGeneralListing
 									.filter((e) => e.category === category)
@@ -563,6 +565,7 @@
 							@chosen="chosen"
 							>{{ category || i18n.ts.other }}</XSection
 						>
+					</template>
 
 						<template v-if="sectionKey === 'uncategorized' && !$store.state.nullCategoryHidden">
 							<template v-if="addedOrderCategoryEnabled">
@@ -1429,10 +1432,19 @@ const recentlyPopularReactionsFiltered = computed(() => {
 		return !emoji || !isSearchExactOnly(emoji);
 	});
 });
+/**
+ * ランダム区分に出す絵文字（最大 99 個）
+ *
+ * @remarks
+ * NB: 候補が 99 個未満のときに 99 回引くと `undefined` が混ざり、テンプレートの `e.name` で落ちるので、候補の数までにする。
+ *
+ * @internal
+ */
 const randomSubset = computed(() => {
-	let copy = [...unref(emojisForGeneralListing)];
-	let result = [];
-	for (let i = 0; i < 99; ++i) {
+	const copy = [...unref(emojisForGeneralListing)];
+	const result: typeof copy = [];
+	const count = Math.min(99, copy.length);
+	for (let i = 0; i < count; ++i) {
 		const randomIndex = Math.floor(Math.random() * copy.length);
 		const [item] = copy.splice(randomIndex, 1);
 		result.push(item);
@@ -1493,8 +1505,11 @@ const CUSTOM_GROUP_SECTIONS = new Set([
  *
  * 以前 `.group` の `v-if` にあった条件（検索中は出さない、`hiddenReactionDeckAndRecent`、`categoryHidden`）もここで見る。
  * 区分ごとの細かい条件（ピン留めが空なら出さない等）はテンプレート側に残している。
- * NB: `v-once` の要素（`v-for` 付きも含む）を `<template v-if>` で包むと、Vue 3.2 のコンパイラが落ちる（injectProp で TypeError）。
- * そのためランダム・フォロー中カテゴリ・通常カテゴリの区分は、要素に直接 `v-if` を付けている。
+ * NB: ランダム・フォロー中カテゴリ・通常カテゴリの区分は、一度描いた中身を作り直さないよう `v-memo="[]"` を付けている。
+ * - `v-once` は使わない。`v-if` と同じ要素に付けると、条件の判定結果まで 1 回目の周でキャッシュされる。
+ *   キャッシュはこの `v-for` の全周で共有なので、先頭の区分以外は永久に出なくなる（2026-12 に実際に起きた）。
+ * - `v-once` を `<template v-if>` で包む形は、Vue 3.2 のコンパイラが落ちる（injectProp で TypeError）。
+ * - `v-memo` は `v-if` の内側で使えば、条件は毎回判定され、中身だけが保持される。
  */
 const pickerSectionKeys = computed<string[]>(() => {
 	// 検索中は検索結果だけを出す

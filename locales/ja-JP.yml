@@ -1571,6 +1571,7 @@ _emailUnavailable:
   disposable: "恒久的に使用可能なアドレスではありません"
   mx: "正しいメールサーバーではありません"
   smtp: "メールサーバーが応答しません"
+  blockedDomain: "学校・教育機関のメールアドレス（ed.jp）は、確認メールが届かないことが多いため使用できません。別のメールアドレスを入力してください"
 _ffVisibility:
   public: "公開"
   followers: "フォロワーだけに公開"

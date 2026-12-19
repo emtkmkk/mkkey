@@ -1564,6 +1564,7 @@ _emailUnavailable:
   disposable: "Disposable email addresses may not be used"
   mx: "This email server is invalid"
   smtp: "This email server is not responding"
+  blockedDomain: "School email addresses (ed.jp) cannot be used because confirmation emails often fail to reach them. Please enter a different email address"
 _ffVisibility:
   public: "Public"
   followers: "Visible to followers only"

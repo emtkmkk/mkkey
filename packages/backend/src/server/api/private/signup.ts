@@ -22,6 +22,7 @@ import config from "@/config/index.js";
 import { buildGuidanceEmail, sendEmail } from "@/services/send-email.js";
 import { genId } from "@/misc/gen-id.js";
 import { validateEmailForAccount } from "@/services/validate-email-for-account.js";
+import { EMAIL_DOMAIN_BLOCKED_ERROR } from "@/misc/blocked-email-domain.js";
 import { hashPassword } from "@/misc/password.js";
 import type { RegistrationTicket } from "@/models/entities/registration-tickets.js";
 import { getIpHash } from "@/misc/get-ip-hash.js";
@@ -130,11 +131,16 @@ async function handleSignupRequest(
 		return;
 	}
 
-	const { available } = await validateEmailForAccount(
+	const { available, reason } = await validateEmailForAccount(
 		normalizeInvitationEmail(emailAddress),
 	);
 	if (!available) {
-		respondSignupError(ctx, SIGNUP_ERROR_EMAIL_UNAVAILABLE);
+		respondSignupError(
+			ctx,
+			reason === "blockedDomain"
+				? EMAIL_DOMAIN_BLOCKED_ERROR
+				: SIGNUP_ERROR_EMAIL_UNAVAILABLE,
+		);
 		return;
 	}
 
@@ -295,9 +301,14 @@ export default async (ctx: Koa.Context) => {
 	if (emailBoundTicket != null) {
 		const normalizedEmail = normalizeInvitationEmail(emailAddress);
 
-		const { available } = await validateEmailForAccount(normalizedEmail);
+		const { available, reason } = await validateEmailForAccount(normalizedEmail);
 		if (!available) {
-			ctx.status = 400;
+			respondSignupError(
+				ctx,
+				reason === "blockedDomain"
+					? EMAIL_DOMAIN_BLOCKED_ERROR
+					: SIGNUP_ERROR_EMAIL_UNAVAILABLE,
+			);
 			return;
 		}
 
@@ -342,11 +353,16 @@ export default async (ctx: Koa.Context) => {
 			return;
 		}
 
-		const { available } = await validateEmailForAccount(
+		const { available, reason } = await validateEmailForAccount(
 			normalizeInvitationEmail(emailAddress),
 		);
 		if (!available) {
-			ctx.status = 400;
+			respondSignupError(
+				ctx,
+				reason === "blockedDomain"
+					? EMAIL_DOMAIN_BLOCKED_ERROR
+					: SIGNUP_ERROR_EMAIL_UNAVAILABLE,
+			);
 			return;
 		}
 	}

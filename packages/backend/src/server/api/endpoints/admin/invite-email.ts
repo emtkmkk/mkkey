@@ -18,6 +18,7 @@ import { RegistrationTickets, Users } from "@/models/index.js";
 import { genId } from "@/misc/gen-id.js";
 import { fetchMeta } from "@/misc/fetch-meta.js";
 import { validateEmailForAccount } from "@/services/validate-email-for-account.js";
+import { EMAIL_DOMAIN_BLOCKED_ERROR } from "@/misc/blocked-email-domain.js";
 import {
 	invitationUrl,
 	normalizeInvitationEmail,
@@ -81,6 +82,7 @@ export const meta = {
 			code: "INVALID_EMAIL",
 			id: "b2c3d4e5-f6a7-8901-bcde-f12345678901",
 		},
+		emailDomainBlocked: EMAIL_DOMAIN_BLOCKED_ERROR,
 	},
 } as const;
 
@@ -113,10 +115,14 @@ export default define(meta, paramDef, async (ps, me) => {
 	}
 
 	const normalizedEmail = normalizeInvitationEmail(ps.emailAddress);
-	const { available } = await validateEmailForAccount(normalizedEmail);
+	const { available, reason } = await validateEmailForAccount(normalizedEmail);
 
 	if (!available) {
-		throw new ApiError(meta.errors.invalidEmail);
+		throw new ApiError(
+			reason === "blockedDomain"
+				? meta.errors.emailDomainBlocked
+				: meta.errors.invalidEmail,
+		);
 	}
 
 	const code = rndstr({

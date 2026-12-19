@@ -206,6 +206,12 @@
 						{{ i18n.ts._emailUnavailable.smtp }}</span
 					>
 					<span
+						v-else-if="emailState === 'unavailable:blockedDomain'"
+						style="color: var(--error)"
+						><i class="ph-warning ph-bold ph-lg ph-fw ph-lg"></i>
+						{{ i18n.ts._emailUnavailable.blockedDomain }}</span
+					>
+					<span
 						v-else-if="emailState === 'unavailable'"
 						style="color: var(--error)"
 						><i class="ph-warning ph-bold ph-lg ph-fw ph-lg"></i>
@@ -457,6 +463,7 @@ let emailState:
 	| "unavailable:disposable"
 	| "unavailable:mx"
 	| "unavailable:smtp"
+	| "unavailable:blockedDomain"
 	| "unavailable"
 	| "error" = $ref(null);
 let passwordStrength: "" | "low" | "medium" | "high" = $ref("");
@@ -540,6 +547,8 @@ function onChangeEmail(): void {
 				? "unavailable:mx"
 				: result.reason === "smtp"
 				? "unavailable:smtp"
+				: result.reason === "blockedDomain"
+				? "unavailable:blockedDomain"
 				: "unavailable";
 		})
 		.catch(() => {
@@ -629,6 +638,8 @@ function onSubmit(): void {
 			const text =
 				err?.code === "INVITATION_EMAIL_MISMATCH"
 					? i18n.ts._signup.invitationEmailMismatch
+					: err?.code === "EMAIL_DOMAIN_BLOCKED"
+					? i18n.ts._emailUnavailable.blockedDomain
 					: err?.message ?? i18n.ts.somethingHappened;
 
 			os.alert({

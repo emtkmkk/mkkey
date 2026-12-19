@@ -411,7 +411,7 @@ const inviteEmailBound = async () => {
 		.catch((err) => {
 			os.alert({
 				type: "error",
-				text: err,
+				text: err?.message ?? i18n.ts.somethingHappened,
 			});
 		});
 };

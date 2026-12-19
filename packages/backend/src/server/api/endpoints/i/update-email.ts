@@ -18,6 +18,7 @@ import { Users, UserProfiles } from "@/models/index.js";
 import { buildGuidanceEmail, sendEmail } from "@/services/send-email.js";
 import { ApiError } from "../../error.js";
 import { validateEmailForAccount } from "@/services/validate-email-for-account.js";
+import { EMAIL_DOMAIN_BLOCKED_ERROR } from "@/misc/blocked-email-domain.js";
 import { HOUR } from "@/const.js";
 import { comparePassword } from "@/misc/password.js";
 
@@ -43,6 +44,8 @@ export const meta = {
 			code: "UNAVAILABLE",
 			id: "a2defefb-f220-8849-0af6-17f816099323",
 		},
+
+		emailDomainBlocked: EMAIL_DOMAIN_BLOCKED_ERROR,
 	},
 } as const;
 
@@ -66,9 +69,15 @@ export default define(meta, paramDef, async (ps, user) => {
 	}
 
 	if (ps.email != null) {
-		const available = await validateEmailForAccount(ps.email);
+		const { available, reason } = await validateEmailForAccount(ps.email);
 		if (!available) {
-			throw new ApiError(meta.errors.unavailable);
+			// 画面で理由を表示できるように、reason も返す
+			throw new ApiError(
+				reason === "blockedDomain"
+					? meta.errors.emailDomainBlocked
+					: meta.errors.unavailable,
+				{ reason },
+			);
 		}
 	}
 

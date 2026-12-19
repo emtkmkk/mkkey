@@ -1,11 +1,54 @@
+/**
+ * @packageDocumentation
+ *
+ * アカウントに登録するメールアドレスが使えるかどうかの検証。
+ *
+ * @remarks
+ * 新規登録・登録申請・メールアドレス変更・メール指定招待と、入力中の空き確認で共通して使う。
+ *
+ * @internal
+ */
 import { validate as validateEmail } from "deep-email-validator";
 import { UserProfiles } from "@/models/index.js";
 import { fetchMeta } from "@/misc/fetch-meta.js";
+import { isBlockedEmailDomain } from "@/misc/blocked-email-domain.js";
 
+/**
+ * メールアドレスが使えない理由
+ *
+ * @remarks
+ * クライアントの翻訳 `_emailUnavailable` のキーと対応している。
+ *
+ * @internal
+ */
+export type EmailUnavailableReason =
+	| "used"
+	| "format"
+	| "disposable"
+	| "mx"
+	| "smtp"
+	| "blockedDomain";
+
+/**
+ * アカウントに登録するメールアドレスとして使えるかを検証する
+ *
+ * @param emailAddress - 検証するメールアドレス
+ * @returns 使えるかどうかと、使えない理由（理由を特定できないときは null）
+ *
+ * @remarks
+ * NB: 戻り値はオブジェクトなので、そのまま真偽判定せず必ず `available` を見ること。
+ *
+ * @internal
+ */
 export async function validateEmailForAccount(emailAddress: string): Promise<{
 	available: boolean;
-	reason: null | "used" | "format" | "disposable" | "mx" | "smtp";
+	reason: EmailUnavailableReason | null;
 }> {
+	// サーバー設定（メールの検証の有効・無効）に関係なく拒否する。通信が要らないので最初に見る
+	if (isBlockedEmailDomain(emailAddress)) {
+		return { available: false, reason: "blockedDomain" };
+	}
+
 	const meta = await fetchMeta();
 
 	const exist = await UserProfiles.countBy({

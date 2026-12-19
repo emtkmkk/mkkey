@@ -70,10 +70,29 @@ const saveEmailAddress = () => {
 		type: "password",
 	}).then(({ canceled, result: password }) => {
 		if (canceled) return;
-		os.apiWithDialog("i/update-email", {
-			password: password,
-			email: emailAddress.value,
-		});
+		os.promiseDialog(
+			// エラーは下のダイアログで出すので、トーストと二重にしない
+			os.api(
+				"i/update-email",
+				{
+					password: password,
+					email: emailAddress.value,
+				},
+				undefined,
+				true,
+			),
+			null,
+			(err: any) => {
+				// アドレスが使えないときは、サーバーが返した理由を表示する
+				const reason = err?.info?.reason;
+				os.alert({
+					type: "error",
+					text:
+						(reason && i18n.ts._emailUnavailable[reason]) ||
+						`${err?.message}\n${err?.id}`,
+				});
+			},
+		);
 	});
 };
 

@@ -48,6 +48,12 @@ import {
 	extractStatusCodeFromError,
 } from "@/misc/url-preview-negative-ttl.js";
 import {
+	X_PREVIEW_USER_AGENT,
+	hasXMediaThumbnail,
+	isXLikeHostname,
+	resolveXPreview,
+} from "@/misc/x-url-preview.js";
+import {
   translateWithDeepl,
   formatDeeplTranslationPrefix,
 } from "@/services/translation/deepl.js";
@@ -100,6 +106,50 @@ function callSummaly(url: string, lang: string): Promise<Awaited<ReturnType<Summ
     followRedirects: false,
     lang,
   });
+}
+
+/**
+ * X のページを取得し、Summaly と同じ形のプレビュー情報を返す。
+ *
+ * @remarks
+ * X は `Twitterbot/1.0` 以外に投稿内容を返さず、Summaly は User-Agent を変えられないため自前で取得する。
+ * 中身を取れなかった投稿は、oEmbed で投稿者名と本文だけを補う。
+ * NOTE: Summaly プロキシの設定時も使う（プロキシ側の Summaly も同じ理由で投稿内容を取れないため）。
+ *
+ * @param url - X のページの URL
+ * @param lang - 優先する言語
+ * @returns プレビュー情報と、センシティブ判定に使い回すための応答ヘッダー・HTML（X への取得を 1 回で済ませるため）
+ * @throws StatusError 取得に失敗した場合（投稿が無い場合の 404 など）
+ * @throws Error タイトルが読み取れず、oEmbed でも補えない場合
+ *
+ * @internal
+ */
+async function fetchXPreview(url: string, lang: string): Promise<{
+  summary: UrlPreviewSummalyPayload;
+  headers: { get?(name: string): string | null };
+  html: string;
+}> {
+  const headers: Record<string, string> = {
+    "User-Agent": X_PREVIEW_USER_AGENT,
+    Accept: "text/html, */*",
+  };
+  // lang はクエリの値なので、言語指定として読めるものだけをヘッダーに入れる（Summaly と同じ条件）
+  if (/^[\w-]+(\s*,\s*[\w-]+)*$/.test(lang)) headers["Accept-Language"] = lang;
+
+  const { summary, page } = await resolveXPreview(
+    url,
+    async () => {
+      const res = await getResponse({ url, method: "GET", headers });
+      return { headers: res.headers, html: await res.text() };
+    },
+    (oembedUrl) => getJson(oembedUrl, "application/json, */*", X_OEMBED_FETCH_TIMEOUT_MS),
+  );
+  return {
+    // Summaly の型は null を許さない書き方だが、実際には null を返すため合わせる
+    summary: summary as unknown as UrlPreviewSummalyPayload,
+    headers: page?.headers ?? {},
+    html: page?.html ?? "",
+  };
 }
 
 const JAPANESE_CHAR_REGEX = /[\u3000-\u303f\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9faf\uf900-\ufa6d\uff66-\uff9f]/u;
@@ -195,6 +245,8 @@ const logger = new Logger("url-preview");
 const AMAZON_SHORTENER_HOSTNAME_PATTERN = /^(?:www\.)?amzn\.asia$/i;
 
 const SENSITIVE_PREVIEW_FETCH_TIMEOUT_MS = 5000;
+/** X の oEmbed の待ち時間。補助の取得なので短めにする */
+const X_OEMBED_FETCH_TIMEOUT_MS = 5000;
 const SENSITIVE_PREVIEW_FETCH_SIZE = 65536; // 64KB
 
 /**
@@ -278,56 +330,6 @@ function preferLargeThumbnailFromHtml(html: string | null): boolean {
 	if (twitterCard === "summary_large_image" || twitterCard === "player") return true;
 	const robots = $('meta[name="robots"]').attr("content") ?? "";
 	if (/max-image-preview:\s*large/i.test(robots)) return true;
-	return false;
-}
-
-function isXLikeHostname(hostname: string): boolean {
-	const normalized = hostname.toLowerCase();
-	return [
-		"x.com",
-		"www.x.com",
-		"mobile.x.com",
-		"twitter.com",
-		"www.twitter.com",
-		"mobile.twitter.com",
-	].includes(normalized);
-}
-
-/**
- * X(Twitter) のサムネイルURLがメディア由来かどうかを判定する。
- * アイコン・汎用画像と見なせるものは false を返す。
- */
-function hasXMediaThumbnail(thumbnail: string | null | undefined): boolean {
-	if (!thumbnail) return false;
-
-	try {
-		const thumbnailUrl = new URL(thumbnail);
-		const host = thumbnailUrl.hostname.toLowerCase();
-		const path = thumbnailUrl.pathname.toLowerCase();
-
-		if (host === "pbs.twimg.com") {
-			return (
-				path.startsWith("/media/") ||
-				path.startsWith("/ext_tw_video_thumb/") ||
-				path.startsWith("/amplify_video_thumb/") ||
-				path.startsWith("/tweet_video_thumb/")
-			);
-		}
-
-		if (host.endsWith("twimg.com")) {
-			return false;
-		}
-
-		if (
-			isXLikeHostname(host) &&
-			(path === "/favicon.ico" || path.startsWith("/icons/"))
-		) {
-			return false;
-		}
-	} catch {
-		return false;
-	}
-
 	return false;
 }
 
@@ -1157,7 +1159,12 @@ export const urlPreviewHandler = async (ctx: Koa.Context) => {
     // NOTE: インフライトを外側にし、同一キー待ちがセマフォ枠を占有しないようにする。
     const summary = await withUrlPreviewInflight(previewCacheHash, () =>
       withUrlPreviewOutboundLimits(summaryFetchUrl, async () => {
-        const sm = (meta.summalyProxy
+        const xPreview = isXPreviewUrl
+          ? await fetchXPreview(summaryFetchUrl, langKey)
+          : null;
+        const sm = (xPreview
+          ? xPreview.summary
+          : meta.summalyProxy
           ? await getJson(
               `${meta.summalyProxy}?${query({
                 url: summaryFetchUrl,
@@ -1227,7 +1234,8 @@ export const urlPreviewHandler = async (ctx: Koa.Context) => {
         let summaryIsSensitive = false;
         let summaryPreferLargeThumbnail = false;
         try {
-          const sensitiveRes = await getResponse({
+          // X は取得済みの応答を使い回し、同じページを 2 回取りに行かない
+          const sensitiveRes = xPreview ?? await getResponse({
             url: summaryFetchUrl,
             method: "GET",
             headers: {
@@ -1236,10 +1244,12 @@ export const urlPreviewHandler = async (ctx: Koa.Context) => {
             },
             timeout: SENSITIVE_PREVIEW_FETCH_TIMEOUT_MS,
           });
-          const sensitiveHtml = await readBodyUpTo(
-            sensitiveRes,
-            SENSITIVE_PREVIEW_FETCH_SIZE,
-          );
+          const sensitiveHtml = xPreview
+            ? xPreview.html
+            : await readBodyUpTo(
+                sensitiveRes as FetchResponse,
+                SENSITIVE_PREVIEW_FETCH_SIZE,
+              );
 
           ensureThumbnailFromHtml(sm, sensitiveHtml);
 

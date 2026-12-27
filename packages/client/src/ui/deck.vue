@@ -63,7 +63,7 @@
 					<div class="top">
 						<button
 							v-tooltip.noDelay.left="
-								`${i18n.ts._deck.profile}: ${deckStore.state.profile}`
+								`${i18n.ts._deck.profile}: ${currentProfile}`
 							"
 							class="_button button"
 							@click="changeProfile"
@@ -71,7 +71,7 @@
 							<i class="ph-caret-down ph-bold ph-lg"></i>
 						</button>
 						<button
-							v-if="deckStore.state.profile !== 'default'"
+							v-if="!isInitialProfile(currentProfile)"
 							v-tooltip.noDelay.left="i18n.ts._deck.renameProfile"
 							class="_button button"
 							@click="renameProfile"
@@ -79,7 +79,7 @@
 							<i class="ph-pencil ph-bold ph-lg"></i>
 						</button>
 						<button
-							v-if="deckStore.state.profile !== 'default'"
+							v-if="!isInitialProfile(currentProfile)"
 							v-tooltip.noDelay.left="i18n.ts._deck.deleteProfile"
 							class="_button button"
 							@click="deleteProfile"
@@ -154,6 +154,16 @@
 </template>
 
 <script lang="ts" setup>
+/**
+ * @packageDocumentation
+ *
+ * デッキ UI の画面全体。カラムの表示と、プロファイル（ワークスペース）の操作を受け持つ。
+ *
+ * @remarks
+ * 配置の保存と、端末の種類ごとの初期プロファイルの決定は deck-store.ts が行う。
+ *
+ * @internal
+ */
 import {
 	computed,
 	defineAsyncComponent,
@@ -169,6 +179,8 @@ import {
 	addColumn as addColumnToStore,
 	loadDeck,
 	getProfiles,
+	getInitialProfile,
+	isInitialProfile,
 	renameProfile as renameProfile_,
 	deleteProfile as deleteProfile_,
 } from "./deck/deck-store";
@@ -227,6 +239,8 @@ watch(mainRouter.currentRef, () => {
 
 const columns = deckStore.reactiveState.columns;
 const layout = deckStore.reactiveState.layout;
+/** 選択中のプロファイル名。読み込み後に決まるため、変化を追える値を使う */
+const currentProfile = deckStore.reactiveState.profile;
 const menuIndicated = computed(() => {
 	if ($i == null) return false;
 	for (const def in navbarItemDef) {
@@ -367,7 +381,8 @@ async function deleteProfile() {
 	if (canceled) return;
 
 	deleteProfile_(deckStore.state.profile);
-	deckStore.set("profile", "default");
+	// 削除後は、この端末の種類に合った初期プロファイルへ戻す
+	deckStore.set("profile", getInitialProfile());
 	unisonReload();
 }
 </script>

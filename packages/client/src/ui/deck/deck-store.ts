@@ -1,3 +1,15 @@
+/**
+ * @packageDocumentation
+ *
+ * デッキ UI のカラム構成と、その保存先（プロファイル）を管理する。
+ *
+ * @remarks
+ * - カラムの構成と並びは、プロファイル名をキーにしてサーバーのレジストリへ保存する。
+ * - どのプロファイルを使うかは、端末とアカウントの組ごとに保存する。
+ * - 最初に使うプロファイルは、スマホとそれ以外で分ける（{@link initializeProfile}）。
+ *
+ * @internal
+ */
 import { throttle } from "throttle-debounce";
 import { markRaw } from "vue";
 import { notificationTypes } from "calckey-js";
@@ -5,6 +17,8 @@ import { Storage } from "../../pizzax";
 import { i18n } from "@/i18n";
 import { api } from "@/os";
 import { deepClone } from "@/scripts/clone";
+import { deviceKind } from "@/scripts/device-kind";
+import { defaultStore } from "@/store";
 
 type ColumnWidget = {
 	name: string;
@@ -34,11 +48,41 @@ export type Column = {
 	tl?: "home" | "local" | "social" | "global";
 };
 
+/** デスクトップとタブレットが最初に使うプロファイル名 @internal */
+const DEFAULT_PROFILE = "default";
+
+/**
+ * スマホが最初に使うプロファイル名
+ *
+ * @remarks
+ * NOTE: ユーザーが自分で作った "mobile" などと重ならないように、この名前にしている。
+ * サーバーに保存されるキーなので、変えると既存のスマホの配置が読めなくなる。
+ *
+ * @internal
+ */
+const MOBILE_DEFAULT_PROFILE = "default-mobile";
+
+/** これより画面の短い辺が長ければスマホとみなさない（px）。device-kind.ts の境界と同じ値 @internal */
+const SMARTPHONE_MAX_SHORT_SIDE = 700;
+
+/**
+ * デッキの状態
+ *
+ * @remarks
+ * `initialProfile` は、この端末の初期プロファイル。null は未決定を表す。
+ * 一度決めたら変えない（画面の向きなどで判定が揺れ、配置が入れ替わるのを防ぐため）。
+ *
+ * @internal
+ */
 export const deckStore = markRaw(
 	new Storage("deck", {
 		profile: {
 			where: "deviceAccount",
-			default: "default",
+			default: DEFAULT_PROFILE,
+		},
+		initialProfile: {
+			where: "deviceAccount",
+			default: null as string | null,
 		},
 		columns: {
 			where: "deviceAccount",
@@ -63,33 +107,152 @@ export const deckStore = markRaw(
 	}),
 );
 
-export const loadDeck = async () => {
-	let deck;
+//#region 初期プロファイルの決定
 
+/**
+ * 初期プロファイルを分ける対象のスマホかどうかを判定する
+ *
+ * @remarks
+ * `deviceKind` はウィンドウ幅も見るため、横向きのスマホを "tablet" と判定することがある。
+ * 結果は端末に残り続けるので、ここでは向きに左右されない画面の短い辺でも確かめる。
+ * NOTE: `deviceKind` は設定の読み込み前に決まることがあるため、手動の指定は store から直接読む。
+ *
+ * @returns スマホなら true
+ * @internal
+ */
+function isSmartphoneDevice(): boolean {
+	const overrided = defaultStore.state.overridedDeviceKind;
+	if (overrided) return overrided === "smartphone";
+
+	return (
+		deviceKind === "smartphone" ||
+		(deviceKind === "tablet" &&
+			Math.min(window.screen.width, window.screen.height) <=
+				SMARTPHONE_MAX_SHORT_SIDE)
+	);
+}
+
+/**
+ * この端末の初期プロファイルを、初回だけ決める
+ *
+ * @remarks
+ * CHANGED: 以前は全端末が "default" から始まり、スマホでの変更が PC の配置にも入っていた。
+ * すでに自分でプロファイルを選んでいる端末では、選択中のものを変えない。
+ * 決定後にスマホで "default" を選び直した場合も、その選択を尊重する。
+ *
+ * @internal
+ */
+async function initializeProfile(): Promise<void> {
+	// 保存済みの値を読み終える前に判定すると、選択中のプロファイルを見落とす
+	await Promise.all([deckStore.ready, defaultStore.ready]);
+	if (deckStore.state.initialProfile != null) return;
+
+	const initialProfile = isSmartphoneDevice()
+		? MOBILE_DEFAULT_PROFILE
+		: DEFAULT_PROFILE;
+	if (deckStore.state.profile === DEFAULT_PROFILE) {
+		deckStore.set("profile", initialProfile);
+	}
+	deckStore.set("initialProfile", initialProfile);
+}
+
+/**
+ * この端末の初期プロファイル名を返す
+ *
+ * @returns 初期プロファイル名。未決定なら "default"
+ * @internal
+ */
+export function getInitialProfile(): string {
+	return deckStore.state.initialProfile ?? DEFAULT_PROFILE;
+}
+
+/**
+ * 端末の種類ごとの初期プロファイルかどうかを返す
+ *
+ * @remarks
+ * 初期プロファイルは同じ種類の端末で共有するため、名前の変更と削除をさせない判定に使う。
+ *
+ * @param profile - 調べるプロファイル名
+ * @returns 初期プロファイルなら true
+ * @internal
+ */
+export function isInitialProfile(profile: string): boolean {
+	return profile === DEFAULT_PROFILE || profile === MOBILE_DEFAULT_PROFILE;
+}
+
+//#endregion
+
+//#region プロファイルの読み書き
+
+/** サーバーに保存するプロファイルの中身 @internal */
+type DeckProfile = {
+	columns: Column[];
+	layout: Column["id"][][];
+};
+
+/**
+ * サーバーからプロファイルを取得する
+ *
+ * @param key - プロファイル名
+ * @returns プロファイルの中身。まだ保存されていなければ null
+ * @throws 未保存以外の API エラーや通信エラー
+ * @internal
+ */
+async function fetchProfile(key: string): Promise<DeckProfile | null> {
 	try {
 		// NOTE: 新しいプロファイルはまだ保存されていないため NO_SUCH_KEY が返るのが正常。トーストは出さない
-		deck = await api(
+		return await api(
 			"i/registry/get",
 			{
 				scope: ["client", "deck", "profiles"],
-				key: deckStore.state.profile,
+				key,
 			},
 			undefined,
 			["NO_SUCH_KEY"],
 		);
 	} catch (err) {
-		if (err.code === "NO_SUCH_KEY") {
-			// 後方互換性のため
-			if (deckStore.state.profile === "default") {
-				saveDeck();
-				return;
-			}
+		if (err.code === "NO_SUCH_KEY") return null;
+		throw err;
+	}
+}
 
-			deckStore.set("columns", []);
-			deckStore.set("layout", []);
+/**
+ * 選択中のプロファイルを読み込み、画面へ反映する
+ *
+ * @remarks
+ * スマホ用の初期プロファイルが未保存なら、"default" の内容をコピーして作る。
+ * コピー元の取得に失敗したときは何も保存せず、次に開いたときにやり直す。
+ *
+ * @throws 未保存以外の API エラーや通信エラー
+ * @internal
+ */
+export const loadDeck = async () => {
+	await initializeProfile();
+
+	const profile = deckStore.state.profile;
+	let deck = await fetchProfile(profile);
+
+	if (deck == null && profile === MOBILE_DEFAULT_PROFILE) {
+		deck = await fetchProfile(DEFAULT_PROFILE);
+		if (deck != null) {
+			await api("i/registry/set", {
+				scope: ["client", "deck", "profiles"],
+				key: MOBILE_DEFAULT_PROFILE,
+				value: { columns: deck.columns, layout: deck.layout },
+			});
+		}
+	}
+
+	if (deck == null) {
+		// 後方互換性のため、初期プロファイルでは端末に残っている配置を保存する
+		if (isInitialProfile(profile)) {
+			saveDeck();
 			return;
 		}
-		throw err;
+
+		deckStore.set("columns", []);
+		deckStore.set("layout", []);
+		return;
 	}
 
 	deckStore.set("columns", deck.columns);
@@ -134,6 +297,8 @@ export async function renameProfile(oldKey: string, newKey: string) {
 
 	deleteProfile(oldKey);
 }
+
+//#endregion
 
 export function addColumn(column: Column) {
 	if (column.name === undefined) column.name = null;

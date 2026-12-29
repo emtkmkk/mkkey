@@ -26,6 +26,7 @@
 
 	<div
 		v-else-if="hpml"
+		:key="hpmlKey"
 		class="iroscrza"
 		:class="{ center: page.alignCenter, serif: page.font === 'serif' }"
 	>
@@ -66,6 +67,7 @@
 
 import {
 	ref,
+	shallowRef,
 	defineComponent,
 	onMounted,
 	nextTick,
@@ -102,6 +104,16 @@ import {
 	runPlayScript,
 } from "@/scripts/aiscript/play-runner";
 
+/**
+ * エラーを画面に出せる文字列にする
+ *
+ * @remarks
+ * `Error` は `JSON.stringify` すると `{}` になり、原因が分からないため場合分けする。
+ */
+function describeError(err: unknown): string {
+	return err instanceof Error ? err.message : JSON.stringify(err);
+}
+
 export default defineComponent({
 	components: {
 		XBlock,
@@ -135,7 +147,12 @@ export default defineComponent({
 		const createHpml = (pageData: Record<string, any>) =>
 			isPagePlayMode(pageData) ? null : new Hpml(pageData, hpmlOpts);
 
-		const hpml = ref<Hpml | null>(createHpml(page.value));
+		// NB: ref にすると Hpml の中の vars（Ref）まで自動で展開され、各ブロックが
+		// 参照する hpml.vars.value が undefined になって入力欄や IF が表示されなくなる。
+		const hpml = shallowRef<Hpml | null>(createHpml(page.value));
+
+		/** Hpml を作り直したとき、キャンバスなどの登録もやり直すためのキー */
+		const hpmlKey = ref(0);
 
 		const playCtx = createPlayScriptContext();
 
@@ -160,6 +177,7 @@ export default defineComponent({
 
 					if (!isPlayMode.value) {
 						hpml.value = createHpml(page.value);
+						hpmlKey.value++;
 					}
 				}
 
@@ -179,7 +197,7 @@ export default defineComponent({
 					} catch (err) {
 						console.error(err);
 
-						_err.value += `\n${JSON.stringify(err)}`;
+						_err.value += `\n${describeError(err)}`;
 					}
 
 					return;
@@ -209,7 +227,7 @@ export default defineComponent({
 					} catch (err) {
 						console.error(err);
 
-						_err.value += `\n${JSON.stringify(err)}`;
+						_err.value += `\n${describeError(err)}`;
 					}
 				} else {
 					hpmlInstance.eval();
@@ -231,6 +249,8 @@ export default defineComponent({
 			isPlayMode,
 
 			hpml,
+
+			hpmlKey,
 
 			playRoot,
 

@@ -36,11 +36,15 @@ export default defineComponent({
 		const note: Ref<Record<string, any> | null> = ref(null);
 
 		onMounted(() => {
-			os.api("notes/show", { noteId: props.block.note }).then(
-				(result) => {
+			if (!props.block.note) return;
+			os.api("notes/show", { noteId: props.block.note })
+				.then((result) => {
 					note.value = result;
-				}
-			);
+				})
+				.catch((err) => {
+					// 削除された投稿や見られない投稿は、何も表示しない
+					console.warn("Failed to load embedded note", err);
+				});
 		});
 
 		return {

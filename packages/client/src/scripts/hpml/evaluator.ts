@@ -213,7 +213,8 @@ export class Hpml {
 			}
 
 			if (expr.type === "number") {
-				return parseInt(expr.value as any, 10);
+				// NOTE: 入力欄は小数も受け付けるため、整数に丸めない
+				return parseFloat(expr.value as any);
 			}
 
 			if (expr.type === "text" || expr.type === "multiLineText") {

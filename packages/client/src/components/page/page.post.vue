@@ -93,7 +93,9 @@ export default defineComponent({
 					? this.hpml
 							.interpolate(this.block.text)
 							.replaceAll(/:\w*?_?([a-zA-Z0-9]+):/g, (m, p1) =>
-								p1.toUpperCase().includes("STAR") ? p1.toUpperCase() : ""
+								p1.toUpperCase().includes("STAR")
+									? p1.toUpperCase()
+									: ""
 							)
 							.replaceAll("STAR", "☆")
 					: this.hpml.interpolate(this.block.text),
@@ -131,10 +133,7 @@ export default defineComponent({
 		},
 		text: {
 			handler() {
-				if (this.posting && this.posted) {
-					this.posting = false;
-					this.posted = false;
-				}
+				this.posted = false;
 			},
 		},
 		visibility: {
@@ -142,62 +141,71 @@ export default defineComponent({
 				if (this.visibility === "specified")
 					this.visibility = "followers";
 			},
-			deep: true,
+			// NB: 前回の公開範囲が「指定」だと、宛先の無い投稿になるため最初にも直す
+			immediate: true,
 		},
 	},
 	methods: {
-		upload() {
-			const promise = new Promise((ok) => {
-				const canvas = this.hpml.canvases[this.block.canvasId];
-				canvas.toBlob((blob) => {
-					const formData = new FormData();
-					formData.append("file", blob);
-					if (this.$store.state.uploadFolder) {
-						formData.append(
-							"folderId",
-							this.$store.state.uploadFolder
-						);
-					}
+		/** キャンバスの画像をアップロードする。失敗した場合は例外を投げる。 */
+		async upload() {
+			const canvas = this.hpml.canvases[this.block.canvasId];
+			if (canvas == null) {
+				throw new Error(`Canvas not found: ${this.block.canvasId}`);
+			}
+			const blob = await new Promise<Blob | null>((resolve) =>
+				canvas.toBlob(resolve)
+			);
+			if (blob == null) throw new Error("Failed to export canvas");
 
-					fetch(`${apiUrl}/drive/files/create`, {
-						method: "POST",
-						body: formData,
-						headers: mergeMkkeyApiClientHeaders({
-							authorization: `Bearer ${this.$i.token}`,
-						}),
-					})
-						.then((response) => response.json())
-						.then((f) => {
-							ok(f);
-						});
-				});
+			const formData = new FormData();
+			formData.append("file", blob);
+			if (this.$store.state.uploadFolder) {
+				formData.append("folderId", this.$store.state.uploadFolder);
+			}
+
+			const response = await fetch(`${apiUrl}/drive/files/create`, {
+				method: "POST",
+				body: formData,
+				headers: mergeMkkeyApiClientHeaders({
+					authorization: `Bearer ${this.$i.token}`,
+				}),
 			});
-			os.promiseDialog(promise);
-			return promise;
+			const result = await response.json();
+			if (!response.ok) {
+				throw new Error(result.error?.message ?? "Failed to upload");
+			}
+			return result;
 		},
 		async post() {
 			this.posting = true;
-			const file = this.block.attachCanvasImage
-				? await this.upload()
-				: null;
+			try {
+				const file = this.block.attachCanvasImage
+					? await this.upload()
+					: null;
 
-			if ($i.isMiniSilenced && this.visibility === "public") {
-				const { canceled } = await os.confirm({
-					type: "warning",
-					text: i18n.ts.miniSilenceWarn,
-					okText: "公開で投稿",
-					wait: 7,
+				if ($i.isMiniSilenced && this.visibility === "public") {
+					const { canceled } = await os.confirm({
+						type: "warning",
+						text: i18n.ts.miniSilenceWarn,
+						okText: "公開で投稿",
+						wait: 7,
+					});
+					if (canceled) return;
+				}
+				await os.api("notes/create", {
+					text: this.text === "" ? null : this.text,
+					fileIds: file ? [file.id] : undefined,
+					visibility: this.visibility,
+					localOnly: this.forceLocalOnly || this.localOnly,
 				});
-				if (canceled) return;
-			}
-			os.apiWithDialog("notes/create", {
-				text: this.text === "" ? null : this.text,
-				fileIds: file ? [file.id] : undefined,
-				visibility: this.visibility,
-				localOnly: this.forceLocalOnly || this.localOnly,
-			}).then(() => {
 				this.posted = true;
-			});
+				os.success();
+			} catch (err) {
+				os.alert({ type: "error", text: err.message ?? String(err) });
+			} finally {
+				// NOTE: 失敗やキャンセルの後に、もう一度押せるようにする
+				this.posting = false;
+			}
 		},
 		ioShare() {
 			if (this.text !== "") {
@@ -229,10 +237,16 @@ export default defineComponent({
 					canLocalSwitch: false,
 					canVisibilitySwitch: true,
 					forceMode: false,
-					canPublic: !$i.blockPostPublic && !$i.isSilenced && !instance.disableLocalTimeline,
+					canPublic:
+						!$i.blockPostPublic &&
+						!$i.isSilenced &&
+						!instance.disableLocalTimeline,
 					canHome: !$i.blockPostHome && !$i.isSilenced,
 					canFollower: true,
-					canNotLocal: !this.forceLocalOnly && !$i.blockPostNotLocal && !$i.isSilenced,
+					canNotLocal:
+						!this.forceLocalOnly &&
+						!$i.blockPostNotLocal &&
+						!$i.isSilenced,
 					canDirect: false,
 				},
 				{

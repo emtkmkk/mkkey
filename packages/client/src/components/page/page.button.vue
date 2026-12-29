@@ -10,6 +10,8 @@
 import { defineComponent, PropType, unref } from "vue";
 import MkButton from "../MkButton.vue";
 import * as os from "@/os";
+import { $i } from "@/account";
+import { pleaseLogin } from "@/scripts/please-login";
 import { ButtonBlock } from "@/scripts/hpml/block";
 import { Hpml } from "@/scripts/hpml/evaluator";
 
@@ -28,7 +30,7 @@ export default defineComponent({
 		},
 	},
 	methods: {
-		click() {
+		async click() {
 			if (this.block.action === "dialog") {
 				this.hpml.eval();
 				os.alert({
@@ -38,7 +40,12 @@ export default defineComponent({
 				this.hpml.updateRandomSeed(Math.random());
 				this.hpml.eval();
 			} else if (this.block.action === "pushEvent") {
-				os.api("page-push", {
+				// 未ログインでは送信できないため、先にログインを促す
+				if ($i == null) {
+					pleaseLogin(location.pathname);
+					return;
+				}
+				const sent = os.api("page-push", {
 					pageId: this.hpml.page.id,
 					event: this.block.event,
 					...(this.block.var
@@ -48,6 +55,15 @@ export default defineComponent({
 						: {}),
 				});
 
+				try {
+					await sent;
+				} catch (err) {
+					os.alert({
+						type: "error",
+						text: err.message ?? String(err),
+					});
+					return;
+				}
 				os.alert({
 					type: "success",
 					text: this.hpml.interpolate(this.block.message),

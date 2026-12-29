@@ -512,6 +512,12 @@ const previewable = (file: misskey.entities.DriveFile): boolean => {
 					pointer-events: all;
 				}
 
+				// 押すまで隠している動画（センシティブ・データセーバー）は、中身が
+				// position: absolute で高さを持たないため、指定しないと潰れて見えなくなる
+				> .icozogqfvdetwohsdglrbswgrejoxbdj {
+					aspect-ratio: 16 / 9;
+				}
+
 				// 「サムネイルを切り抜く」設定でも、作品全体が見えるようにする
 				::v-deep(.xubzgfgb > img) {
 					max-height: 85vh;

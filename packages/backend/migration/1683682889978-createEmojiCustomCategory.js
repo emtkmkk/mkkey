@@ -1,3 +1,10 @@
+/**
+ * 絵文字カテゴリ（`emoji_custom_category`）の表を作る。
+ *
+ * - down では、作った外部キー・インデックス・表を消す。登録済みのカテゴリも消える。
+ * - NB: down は以前、誤って `page` の表を対象にしていた（最後に `page` を丸ごと消す文があった）。
+ *   up は変えていないので、適用済みの環境への影響はない。
+ */
 export class createEmojiCustomCategory1683682889978 {
 	name = "createEmojiCustomCategory1683682889978";
 
@@ -30,16 +37,16 @@ export class createEmojiCustomCategory1683682889978 {
 
 	async down(queryRunner) {
 		await queryRunner.query(
-			`ALTER TABLE "page" DROP CONSTRAINT "FK_be677030aec760263e56bf02538"`,
+			`ALTER TABLE "emoji_custom_category" DROP CONSTRAINT "FK_be677030aec760263e56bf02538"`,
 		);
 		await queryRunner.query(
-			`ALTER TABLE "page" DROP CONSTRAINT "FK_746d8668a5fdba9ed33f361fa3f"`,
+			`ALTER TABLE "emoji_custom_category" DROP CONSTRAINT "FK_746d8668a5fdba9ed33f361fa3f"`,
 		);
 		await queryRunner.query(`DROP INDEX "IDX_c3ffc5e8e6f8c65a3314b38a41"`);
 		await queryRunner.query(`DROP INDEX "IDX_6ac03498d37309660e4e18395d"`);
 		await queryRunner.query(`DROP INDEX "IDX_db9ded34dbab4cd5facb23ef1c"`);
 		await queryRunner.query(`DROP INDEX "IDX_20b94b139fa1a34f01acc932ca"`);
 		await queryRunner.query(`DROP INDEX "IDX_3f053796a31419e41a0129a5e9"`);
-		await queryRunner.query(`DROP TABLE "page"`);
+		await queryRunner.query(`DROP TABLE "emoji_custom_category"`);
 	}
 }

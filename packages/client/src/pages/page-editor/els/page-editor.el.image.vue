@@ -24,12 +24,35 @@
 			@drop="onDrop"
 		>
 			<MkLoading v-if="uploading" />
-			<img
-				v-else-if="file?.type.startsWith('image/')"
-				class="preview"
-				:src="file.url"
-				:alt="file.comment ?? file.name"
-			/>
+			<template v-else-if="file?.type.startsWith('image/')">
+				<img
+					class="preview"
+					:class="value.size"
+					:src="file.url"
+					:alt="file.comment ?? file.name"
+				/>
+				<div
+					class="sizes"
+					role="group"
+					:aria-label="i18n.ts._pages._imageSize.label"
+				>
+					<span>{{ i18n.ts._pages._imageSize.label }}</span>
+					<button
+						v-for="size in sizes"
+						:key="size"
+						class="_button"
+						type="button"
+						:class="{ active: (value.size ?? 'full') === size }"
+						:aria-pressed="(value.size ?? 'full') === size"
+						@click="setSize(size)"
+					>
+						{{ i18n.ts._pages._imageSize[size] }}
+					</button>
+				</div>
+				<p v-if="value.size === 'small'" class="sizeHint">
+					{{ i18n.ts._pages._imageSize.smallHint }}
+				</p>
+			</template>
 			<XMediaList
 				v-else-if="file"
 				class="player"
@@ -119,6 +142,23 @@ let draghover = $ref(false);
 
 /** 入れたファイルに合わせた見出し。空のうちは「メディア」 */
 const heading = $computed(() => getMediaHeading(file?.type));
+
+/** 選べる画像の大きさ */
+const sizes = ["full", "medium", "small"] as const;
+
+/**
+ * 画像の大きさを変える
+ *
+ * @remarks
+ * NOTE: 横幅いっぱいは項目ごと消す。以前からあるブロックと同じ形に戻り、「変更あり」と誤って判定されない。
+ */
+function setSize(size: (typeof sizes)[number]) {
+	if (size === "full") {
+		delete props.value.size;
+	} else {
+		props.value.size = size;
+	}
+}
 
 /** 受け取ったファイルをブロックに反映する。空なら何もしない。 */
 function setImages(images: DriveFile[]) {
@@ -221,6 +261,54 @@ load();
 		max-width: 100%;
 		max-height: 25rem;
 		margin: 0 auto;
+
+		&.medium {
+			max-width: 60%;
+		}
+
+		&.small {
+			max-width: 33%;
+			max-height: 16rem;
+		}
+	}
+
+	> .sizes {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: center;
+		gap: 0.25rem;
+		padding: 0.75rem;
+		font-size: 0.9em;
+
+		> span {
+			margin-right: 0.5rem;
+			opacity: 0.7;
+		}
+
+		> button {
+			padding: 0.5rem 0.875rem;
+			border-radius: 0.375rem;
+
+			&:hover,
+			&:focus-visible {
+				background: var(--accentedBg);
+			}
+
+			&.active {
+				color: var(--accent);
+				background: var(--accentedBg);
+				font-weight: bold;
+			}
+		}
+	}
+
+	> .sizeHint {
+		margin: 0;
+		padding: 0 0.75rem 0.75rem 0.75rem;
+		text-align: center;
+		font-size: 0.8em;
+		opacity: 0.7;
 	}
 
 	> .player {

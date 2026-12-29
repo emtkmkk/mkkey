@@ -100,11 +100,6 @@ const props = defineProps<{
 	raw?: boolean;
 }>();
 
-const emit = defineEmits<{
-	/** 隠していた画像を、見る人が表示したとき */
-	(ev: "show"): void;
-}>();
-
 let hide = $ref(true);
 
 const url =
@@ -139,7 +134,6 @@ async function show() {
 	} else {
                 hide = false;
         }
-	emit("show");
 }
 
 /**

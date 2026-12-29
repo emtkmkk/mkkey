@@ -104,6 +104,7 @@ const props = defineProps<{
 	 * @remarks
 	 * 通常の格子表示は 16 枚までしか高さが決まらず、それより多いと何も見えない。
 	 * この表示には枚数の上限が無い。
+	 * 高さの上限は、親で CSS 変数 `--mediaMaxHeight` を指定すると変えられる（既定は 85vh）。
 	 */
 	stacked?: boolean;
 }>();
@@ -507,7 +508,7 @@ const previewable = (file: misskey.entities.DriveFile): boolean => {
 					overflow: hidden;
 					// 幅を指定しないと、高さの上限に合わせて縦横比どおりに幅も縮み、左に寄る
 					width: 100%;
-					max-height: 85vh;
+					max-height: var(--mediaMaxHeight, 85vh);
 					border-radius: var(--radius);
 					pointer-events: all;
 				}
@@ -520,7 +521,7 @@ const previewable = (file: misskey.entities.DriveFile): boolean => {
 
 				// 「サムネイルを切り抜く」設定でも、作品全体が見えるようにする
 				::v-deep(.xubzgfgb > img) {
-					max-height: 85vh;
+					max-height: var(--mediaMaxHeight, 85vh);
 					object-fit: contain;
 				}
 			}

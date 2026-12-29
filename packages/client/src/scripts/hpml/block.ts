@@ -25,6 +25,8 @@ export type SectionBlock = BlockBase & {
 export type ImageBlock = BlockBase & {
 	type: "image";
 	fileId: string | null;
+	/** 画像の大きさ。無ければ横幅いっぱい（動画と音声では使わない） */
+	size?: "medium" | "small";
 };
 
 export type ButtonBlock = BlockBase & {

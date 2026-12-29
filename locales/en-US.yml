@@ -2467,6 +2467,12 @@ _pages:
   mediaOnly: "Please choose an image, video or audio file."
   mediaNotFound: "The file could not be found. It may have been deleted from your Drive."
   waitForUpload: "Files are still uploading. Please save once they are done."
+  _imageSize:
+    label: "Size"
+    full: "Full width"
+    medium: "Medium"
+    small: "Small"
+    smallHint: "Small images placed in a row are shown side by side, up to three."
   _textTools:
     bold: "Bold"
     strike: "Strikethrough"

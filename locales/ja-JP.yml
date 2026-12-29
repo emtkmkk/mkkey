@@ -2535,6 +2535,12 @@ _pages:
   mediaOnly: "画像・動画・音声のファイルを選んでください。"
   mediaNotFound: "ファイルが見つかりません。ドライブから削除された可能性があります。"
   waitForUpload: "ファイルをアップロードしています。完了してから保存してください。"
+  _imageSize:
+    label: "大きさ"
+    full: "横幅いっぱい"
+    medium: "中"
+    small: "小"
+    smallHint: "「小」の画像を続けて置くと、3枚まで横に並びます。"
   _textTools:
     bold: "太字"
     strike: "打ち消し線"

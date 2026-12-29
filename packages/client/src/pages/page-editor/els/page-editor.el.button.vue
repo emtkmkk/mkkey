@@ -29,7 +29,10 @@
 				</option>
 			</MkSelect>
 			<template v-if="value.action === 'dialog'">
-				<MkInput class="_formBlock" v-model="value.content"
+				<MkInput
+					class="_formBlock"
+					v-model="value.content"
+					misskey-auto-complete
 					><template #label>{{
 						i18n.ts._pages.blocks._button._action._dialog.content
 					}}</template></MkInput
@@ -41,7 +44,10 @@
 						i18n.ts._pages.blocks._button._action._pushEvent.event
 					}}</template></MkInput
 				>
-				<MkInput class="_formBlock" v-model="value.message"
+				<MkInput
+					class="_formBlock"
+					v-model="value.message"
+					misskey-auto-complete
 					><template #label>{{
 						i18n.ts._pages.blocks._button._action._pushEvent.message
 					}}</template></MkInput

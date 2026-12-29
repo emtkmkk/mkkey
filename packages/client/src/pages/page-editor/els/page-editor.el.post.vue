@@ -1,7 +1,10 @@
 <template>
 	<XContainer type="post" :draggable="true" @remove="() => $emit('remove')">
 		<section class="_formRoot page-editor-form">
-			<MkTextarea class="_formBlock" v-model="value.text"
+			<MkTextarea
+				class="_formBlock"
+				v-model="value.text"
+				misskey-auto-complete
 				><template #label>{{
 					i18n.ts._pages.blocks._post.text
 				}}</template></MkTextarea

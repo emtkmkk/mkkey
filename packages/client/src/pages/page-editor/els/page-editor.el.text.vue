@@ -125,6 +125,11 @@ const tools = [
 		label: i18n.ts.emoji,
 		action: insertEmoji,
 	},
+	{
+		icon: "ph-magic-wand",
+		label: i18n.ts.mfm,
+		action: insertMfm,
+	},
 ];
 
 /** 選択範囲を記号で囲む。選択が無ければ、記号の間にカーソルを置く。 */
@@ -173,6 +178,20 @@ async function insertLink() {
 
 function insertEmoji(ev: MouseEvent) {
 	os.openEmojiPicker(ev.currentTarget as HTMLElement, {}, textareaEl);
+}
+
+/**
+ * MFM の一覧を出して、選んだ書式を入れられるようにする。
+ *
+ * @remarks
+ * - 投稿フォームの MFM ボタンと同じく「$」を入れ、入力候補（Autocomplete）に一覧を出させる
+ * - NB: 選択したまま入れると選んだ文字が「$」に置き換わって消えるので、先に選択の先頭へカーソルを移す
+ */
+function insertMfm() {
+	if (!textareaEl) return;
+	const { selectionStart } = textareaEl;
+	textareaEl.setSelectionRange(selectionStart, selectionStart);
+	insertTextAtCursor(textareaEl, "$");
 }
 
 //#endregion

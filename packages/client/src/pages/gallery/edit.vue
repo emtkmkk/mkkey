@@ -108,6 +108,7 @@
 						v-model="description"
 						class="_formBlock"
 						maxlength="2048"
+						misskey-auto-complete
 					>
 						<template #label
 							>{{ i18n.ts.description }} ({{
@@ -178,6 +179,7 @@ import { computed, defineAsyncComponent, watch } from "vue";
 import type * as Misskey from "calckey-js";
 import MkButton from "@/components/MkButton.vue";
 import MkInput from "@/components/form/input.vue";
+import { fixMfmTime } from "@/scripts/preprocess";
 import MkTextarea from "@/components/form/textarea.vue";
 import MkSwitch from "@/components/form/switch.vue";
 import FormSuspense from "@/components/form/suspense.vue";
@@ -371,7 +373,7 @@ async function save() {
 	if (!canSave) return;
 	const data = {
 		title: title!.trim(),
-		description: description || null,
+		description: description ? fixMfmTime(description) : null,
 		fileIds: files.map((file) => file.id),
 		isSensitive,
 	};

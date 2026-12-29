@@ -135,6 +135,7 @@ export function createBlock(
 		section: { title: "", children: [] },
 		image: { fileId: null },
 		if: { var: null, children: [] },
+		radioButton: { name: "", title: "", values: [] },
 	};
 	return { id: uuid(), type, ...defaults[type], ...init };
 }

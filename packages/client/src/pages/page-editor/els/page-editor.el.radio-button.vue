@@ -33,6 +33,13 @@
 </template>
 
 <script lang="ts" setup>
+/**
+ * @packageDocumentation
+ *
+ * 選択肢ブロックの編集欄。選択肢は 1 行に 1 つずつ書く。
+ *
+ * @internal
+ */
 import { watch } from "vue";
 import XContainer from "../page-editor.container.vue";
 import MkTextarea from "@/components/form/textarea.vue";
@@ -52,15 +59,9 @@ const props = withDefaults(
 	}
 );
 
-let values: string = $ref(props.value.values.join("\n"));
+let values: string = $ref((props.value.values ?? []).join("\n"));
 
-watch(
-	values,
-	() => {
-		props.value.values = values.split("\n");
-	},
-	{
-		deep: true,
-	}
-);
+watch($$(values), () => {
+	props.value.values = values.split("\n");
+});
 </script>

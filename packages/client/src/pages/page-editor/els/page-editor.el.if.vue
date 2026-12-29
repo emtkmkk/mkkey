@@ -4,11 +4,6 @@
 			><i class="ph-question ph-bold ph-lg"></i>
 			{{ i18n.ts._pages.blocks.if }}</template
 		>
-		<template #func>
-			<button class="_button" @click="add()">
-				<i class="ph-plus ph-bold ph-lg"></i>
-			</button>
-		</template>
 
 		<section class="romcojzs">
 			<MkSelect v-model="value.var" :disabled="readonly">
@@ -50,11 +45,16 @@
 </template>
 
 <script lang="ts" setup>
+/**
+ * @packageDocumentation
+ *
+ * IF（変数が真のときだけ表示する内容）の編集欄。
+ *
+ * @internal
+ */
 import { defineAsyncComponent, inject } from "vue";
-import { v4 as uuid } from "uuid";
 import XContainer from "../page-editor.container.vue";
 import MkSelect from "@/components/form/select.vue";
-import * as os from "@/os";
 import { i18n } from "@/i18n";
 
 const XBlocks = defineAsyncComponent(() => import("../page-editor.blocks.vue"));
@@ -62,31 +62,13 @@ const XBlocks = defineAsyncComponent(() => import("../page-editor.blocks.vue"));
 /** ソース閲覧時は子ブロックの編集を抑止する */
 const readonly = inject("readonly", false);
 
-const props = withDefaults(
-	defineProps<{
-		value: any;
-		hpml: any;
-	}>(),
-	{
-		value: {
-			children: [],
-			var: null,
-		},
-	}
-);
+const props = defineProps<{
+	value: any;
+	hpml: any;
+}>();
 
-const getPageBlockList = inject<(any) => any>("getPageBlockList");
-
-async function add() {
-	const { canceled, result: type } = await os.select({
-		title: i18n.ts._pages.chooseBlock,
-		groupedItems: getPageBlockList(),
-	});
-	if (canceled) return;
-
-	const id = uuid();
-	props.value.children.push({ id, type });
-}
+// 以前の編集画面で追加された直後の IF など、children を持たないデータに備える
+props.value.children ??= [];
 </script>
 
 <style lang="scss" scoped>

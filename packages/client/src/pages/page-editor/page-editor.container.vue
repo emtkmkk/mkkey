@@ -12,7 +12,7 @@
 					<i class="ph-trash ph-bold ph-lg"></i>
 				</button>
 				<div v-if="draggable && !isReadonly" class="drag-handle _button">
-					<i class="ph-list ph-bold ph-lg"></i>
+					<i class="ph-dots-six-vertical ph-bold ph-lg"></i>
 				</div>
 				<button class="_button" @click="toggleContent(!showBody)">
 					<template v-if="showBody"
@@ -51,6 +51,13 @@
 </template>
 
 <script lang="ts">
+/**
+ * @packageDocumentation
+ *
+ * ページ編集画面のブロックの枠。見出し・削除・並べ替え・折りたたみのボタンを持つ。
+ *
+ * @internal
+ */
 import { defineComponent, inject } from "vue";
 import { i18n } from "@/i18n";
 
@@ -106,11 +113,12 @@ export default defineComponent({
 	position: relative;
 	overflow: hidden;
 	background: var(--panel);
-	border: solid 0.125rem var(--X12);
-	border-radius: 0.375rem;
+	border: solid 0.0625rem var(--divider);
+	border-radius: 0.5rem;
 
-	&:hover {
-		border: solid 0.125rem var(--X13);
+	// 入力中のブロックが分かるように枠の色を変える
+	&:focus-within {
+		border-color: var(--accent);
 	}
 
 	&.warn {
@@ -131,9 +139,8 @@ export default defineComponent({
 			margin: 0;
 			padding: 0 1rem;
 			line-height: 2.625rem;
-			font-size: 0.9em;
-			font-weight: bold;
-			box-shadow: 0 0.0625rem rgba(#000, 0.07);
+			font-size: 0.8em;
+			opacity: 0.7;
 
 			> i {
 				margin-right: 0.375rem;
@@ -158,6 +165,8 @@ export default defineComponent({
 			}
 
 			.drag-handle {
+				display: inline-block;
+				text-align: center;
 				cursor: move;
 			}
 		}

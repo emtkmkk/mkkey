@@ -6,11 +6,22 @@
 				:actions="headerActions"
 				:tabs="headerTabs"
 		/></template>
-		<MkSpacer :content-max="700">
+		<MkSpacer v-if="choosingKind" :content-max="700">
+			<XKindPicker @choose="startWith" />
+		</MkSpacer>
+		<MkSpacer v-else :content-max="700">
 			<div class="jqqmcavi">
 				<MkButton
+					v-if="!readonly"
+					inline
+					primary
+					:disabled="pendingImageUploads > 0"
+					@click="save"
+					><i class="ph-floppy-disk-back ph-bold ph-lg"></i>
+					{{ i18n.ts.save }}</MkButton
+				>
+				<MkButton
 					v-if="pageId"
-					class="button"
 					inline
 					link
 					:to="`/@${author.username}/pages/${currentName}`"
@@ -18,36 +29,44 @@
 					{{ i18n.ts._pages.viewPage }}</MkButton
 				>
 				<MkButton
-					v-if="!readonly"
-					inline
-					primary
-					class="button"
-					@click="save"
-					><i class="ph-floppy-disk-back ph-bold ph-lg"></i>
-					{{ i18n.ts.save }}</MkButton
-				>
-				<MkButton
 					v-if="pageId && !readonly"
+					v-tooltip="i18n.ts.other"
 					inline
-					class="button"
-					@click="duplicate"
-					><i class="ph-clipboard-text ph-bold ph-lg"></i>
-					{{ i18n.ts.duplicate }}</MkButton
-				>
-				<MkButton
-					v-if="pageId && !readonly"
-					inline
-					class="button"
-					danger
-					@click="del"
-					><i class="ph-trash ph-bold ph-lg"></i>
-					{{ i18n.ts.delete }}</MkButton
-				>
+					class="more"
+					:aria-label="i18n.ts.other"
+					@click="openPageMenu"
+					><i class="ph-dots-three ph-bold ph-lg"></i
+				></MkButton>
+				<span v-if="!readonly && !isPublic" class="status">
+					<i class="ph-lock ph-bold"></i>
+					{{ i18n.ts._pages.notPublic }}
+				</span>
+			</div>
+
+			<!-- アップロード中に他のタブへ移っても結果を反映できるよう、破棄せず隠すだけにする -->
+			<div
+				v-show="tab === 'contents'"
+				class="article"
+				@dragover="onDragover"
+				@drop="onDrop"
+			>
+				<input
+					v-model="title"
+					class="title"
+					type="text"
+					maxlength="256"
+					:placeholder="i18n.ts._pages.titlePlaceholder"
+					:aria-label="i18n.ts._pages.title"
+					:readonly="readonly"
+				/>
+				<XBlocks v-model="content" :hpml="hpml" :readonly="readonly" />
 			</div>
 
 			<div v-if="tab === 'settings'">
 				<div class="_formRoot">
+					<!-- Play モードには本文タブが無いので、タイトルをここで編集する -->
 					<MkInput
+						v-if="isPlayMode"
 						v-model="title"
 						class="_formBlock"
 						:readonly="readonly"
@@ -55,13 +74,12 @@
 						<template #label>{{ i18n.ts._pages.title }}</template>
 					</MkInput>
 
-					<MkInput
-						v-model="summary"
+					<MkSwitch
+						v-model="isPublic"
 						class="_formBlock"
-						:readonly="readonly"
+						:disabled="readonly"
+						>{{ i18n.ts.public }}</MkSwitch
 					>
-						<template #label>{{ i18n.ts._pages.summary }}</template>
-					</MkInput>
 
 					<MkInput
 						v-model="name"
@@ -74,63 +92,22 @@
 						<template #label>{{ i18n.ts._pages.url }}</template>
 					</MkInput>
 
-					<MkSwitch
-						v-model="isPublic"
+					<MkInput
+						v-model="summary"
 						class="_formBlock"
-						:disabled="readonly"
-						>{{ i18n.ts.public }}</MkSwitch
+						:readonly="readonly"
 					>
-
-					<MkSwitch
-						v-if="!readonly"
-						class="_formBlock"
-						:model-value="isPlayMode"
-						@update:model-value="onPlayModeToggle"
-					>
-						{{ i18n.ts._pages.playMode.enable }}
+						<template #label>{{ i18n.ts._pages.summary }}</template>
 						<template #caption>{{
-							i18n.ts._pages.playMode.enableDescription
+							i18n.ts._pages.summaryDescription
 						}}</template>
-					</MkSwitch>
-					<MkSwitch
-						v-else
-						class="_formBlock"
-						:model-value="isPlayMode"
-						disabled
-					>
-						{{ i18n.ts._pages.playMode.enable }}
-						<template #caption>{{
-							i18n.ts._pages.playMode.enableDescription
-						}}</template>
-					</MkSwitch>
+					</MkInput>
 
-					<MkSwitch
-						v-model="alignCenter"
-						class="_formBlock"
-						:disabled="readonly"
-						>{{ i18n.ts._pages.alignCenter }}</MkSwitch
-					>
-
-					<MkSelect
-						v-if="!isPlayMode"
-						v-model="font"
-						class="_formBlock"
-						:disabled="readonly"
-					>
-						<template #label>{{ i18n.ts._pages.font }}</template>
-						<option value="serif">
-							{{ i18n.ts._pages.fontSerif }}
-						</option>
-						<option value="sans-serif">
-							{{ i18n.ts._pages.fontSansSerif }}
-						</option>
-					</MkSelect>
-
-					<div class="eyeCatch">
+					<div class="eyeCatch _formBlock">
 						<MkButton
 							v-if="eyeCatchingImageId == null && !readonly"
 							@click="setEyeCatchingImage"
-							><i class="ph-plus ph-bold ph-lg"></i>
+							><i class="ph-image ph-bold ph-lg"></i>
 							{{ i18n.ts._pages.eyeCatchingImageSet }}</MkButton
 						>
 						<div v-else-if="eyeCatchingImage">
@@ -149,21 +126,59 @@
 							>
 						</div>
 					</div>
+
+					<MkSelect
+						v-if="!isPlayMode"
+						v-model="font"
+						class="_formBlock"
+						:disabled="readonly"
+					>
+						<template #label>{{ i18n.ts._pages.font }}</template>
+						<option value="serif">
+							{{ i18n.ts._pages.fontSerif }}
+						</option>
+						<option value="sans-serif">
+							{{ i18n.ts._pages.fontSansSerif }}
+						</option>
+					</MkSelect>
+
+					<MkSwitch
+						v-model="alignCenter"
+						class="_formBlock"
+						:disabled="readonly"
+						>{{ i18n.ts._pages.alignCenter }}</MkSwitch
+					>
+
+					<MkSwitch
+						class="_formBlock"
+						:model-value="showAdvanced"
+						:disabled="readonly || usesAdvanced"
+						@update:model-value="(v) => (advancedEnabled = v)"
+					>
+						{{ i18n.ts._pages.advanced }}
+						<template #caption>{{
+							i18n.ts._pages.advancedDescription
+						}}</template>
+					</MkSwitch>
+
+					<MkSwitch
+						v-if="showAdvanced"
+						class="_formBlock"
+						:model-value="isPlayMode"
+						:disabled="readonly"
+						@update:model-value="onPlayModeToggle"
+					>
+						{{ i18n.ts._pages.playMode.enable }}
+						<template #caption>{{
+							i18n.ts._pages.playMode.enableDescription
+						}}</template>
+					</MkSwitch>
 				</div>
 			</div>
 
-			<div v-else-if="tab === 'contents'">
-				<div>
-					<XBlocks
-						v-model="content"
-						class="content"
-						:hpml="hpml"
-						:readonly="readonly"
-					/>
-					<MkButton v-if="!readonly" @click="add()"
-						><i class="ph-plus ph-bold ph-lg"></i
-					></MkButton>
-				</div>
+			<div v-else-if="previewPage" class="preview _panel">
+				<h1>{{ previewPage.title }}</h1>
+				<XPage :page="previewPage" />
 			</div>
 
 			<div v-else-if="tab === 'variables'">
@@ -241,10 +256,36 @@
 </template>
 
 <script lang="ts" setup>
+/**
+ * @packageDocumentation
+ *
+ * ページの作成・編集画面。他の人のページのソース表示（閲覧専用）も兼ねる。
+ *
+ * @remarks
+ * 新規作成では、最初に記事・動的なページ・Play のどれを作るかを選ぶ。
+ * 記事では「本文」タブだけで完結させ、変数とスクリプトは動的なページのときに表示する。
+ * どちらで始めても、ページ設定の「変数・スクリプトを使う」で切り替えられる。
+ *
+ * @internal
+ */
 import { defineAsyncComponent, computed, provide, watch, onUnmounted } from "vue";
 import { v4 as uuid } from "uuid";
 import XVariable from "./page-editor.script-block.vue";
 import XBlocks from "./page-editor.blocks.vue";
+import XKindPicker from "./page-editor.kind-picker.vue";
+import {
+	createBlock,
+	hasDynamicBlock,
+	showAdvancedKey,
+} from "./page-editor.block-types";
+import type { PageKind } from "./page-editor.block-types";
+import {
+	hasDraggedFile,
+	pageFilesKey,
+	pendingImageUploads,
+	receiveDroppedImages,
+} from "./page-editor.images";
+import XPage from "@/components/page/page.vue";
 import MkTextarea from "@/components/form/textarea.vue";
 import MkButton from "@/components/MkButton.vue";
 import MkSelect from "@/components/form/select.vue";
@@ -278,7 +319,7 @@ const props = defineProps<{
 	initUser?: string;
 }>();
 
-let tab = $ref("settings");
+let tab = $ref("contents");
 let author = $ref($i);
 let readonly = $ref(false);
 let page = $ref(null);
@@ -299,6 +340,85 @@ let script = $ref("");
 
 /** content 空 + script ありで Play モード */
 const isPlayMode = $computed(() => isPagePlayMode({ content, script }));
+
+//#region ページの種類
+
+/** 種類を選んでいる途中か。既存のページを開いたときは選ばない。 */
+let choosingKind = $ref(
+	props.initPageId == null && props.initPageName == null,
+);
+
+let advancedEnabled = $ref(false);
+
+/** このページが動的な機能を使っているか。使っている間は隠せないようにする。 */
+const usesAdvanced = $computed(
+	() =>
+		variables.length > 0 ||
+		(script ?? "").trim() !== "" ||
+		hasDynamicBlock(content),
+);
+
+const showAdvanced = $computed(
+	() => readonly || advancedEnabled || usesAdvanced,
+);
+provide(
+	showAdvancedKey,
+	computed(() => showAdvanced),
+);
+
+/** 選んだ種類に合わせて、編集画面の最初の状態を整える */
+function startWith(kind: PageKind) {
+	advancedEnabled = kind !== "article";
+	if (kind === "play") {
+		startPlayMode();
+		tab = "script";
+	}
+	choosingKind = false;
+}
+
+//#endregion
+
+//#region 本文の画像とプレビュー
+
+/** 本文で使っている画像。各画像ブロックが読み込み時に追加する。 */
+const pageFiles = new Map<string, any>();
+provide(pageFilesKey, pageFiles);
+
+/** 保存前の内容から組み立てた、表示用のページ。プレビュー中だけ作る。 */
+const previewPage = $computed(() =>
+	tab === "preview"
+		? {
+				...getSaveOptions(),
+				id: pageId ?? "preview",
+				user: author,
+				attachedFiles: Array.from(pageFiles.values()),
+		  }
+		: null,
+);
+
+/**
+ * ブロックの外にファイルを落とした場合の受け取り
+ *
+ * @remarks
+ * NOTE: 何もしないとブラウザがそのファイルを開き、書きかけの内容が失われる。
+ */
+function onDragover(ev: DragEvent) {
+	if (readonly || !hasDraggedFile(ev)) return;
+	ev.preventDefault();
+}
+
+async function onDrop(ev: DragEvent) {
+	if (readonly || !hasDraggedFile(ev)) return;
+	ev.preventDefault();
+	const files = await receiveDroppedImages(ev);
+	for (const file of files) pageFiles.set(file.id, file);
+	content = [
+		...content,
+		...files.map((file) => createBlock("image", { fileId: file.id })),
+	];
+}
+
+//#endregion
 
 /** Play モードプレビュー用コンテキスト */
 const previewCtx = createPlayScriptContext();
@@ -338,6 +458,11 @@ async function switchToPlayMode() {
 	});
 	if (canceled) return;
 
+	startPlayMode();
+}
+
+/** ブロックと変数を空にし、スクリプトだけで作る状態にする */
+function startPlayMode() {
 	content = [];
 	variables = [];
 	// Play モードは Misskey Play に合わせてデフォルト中央寄せ
@@ -354,8 +479,7 @@ async function switchToBlockMode() {
 	});
 	if (canceled) return;
 
-	const id = uuid();
-	content = [{ id, type: "text", text: "" }];
+	content = [createBlock("text")];
 }
 
 async function onPlayModeToggle(enabled: boolean): Promise<void> {
@@ -389,7 +513,6 @@ async function previewPlayScript() {
 
 provide("readonly", computed(() => readonly));
 provide("getScriptBlockList", getScriptBlockList);
-provide("getPageBlockList", getPageBlockList);
 
 watch($$(eyeCatchingImageId), async () => {
 	if (eyeCatchingImageId == null) {
@@ -417,6 +540,12 @@ function getSaveOptions() {
 }
 
 function save() {
+	// 画像が抜けたまま保存されないよう、アップロードの完了を待ってもらう
+	if (pendingImageUploads.value > 0) {
+		os.alert({ type: "info", text: i18n.ts._pages.waitForUpload });
+		return;
+	}
+
 	const options = getSaveOptions();
 
 	const onError = (err) => {
@@ -432,6 +561,11 @@ function save() {
 			os.alert({
 				type: "error",
 				text: i18n.ts._pages.nameAlreadyExists,
+			});
+		} else {
+			os.alert({
+				type: "error",
+				text: err.message ?? String(err),
 			});
 		}
 	};
@@ -494,16 +628,23 @@ function duplicate() {
 	});
 }
 
-async function add() {
-	const { canceled, result: type } = await os.select({
-		type: null,
-		title: i18n.ts._pages.chooseBlock,
-		groupedItems: getPageBlockList(),
-	});
-	if (canceled) return;
-
-	const id = uuid();
-	content.push({ id, type });
+function openPageMenu(ev: MouseEvent) {
+	os.popupMenu(
+		[
+			{
+				text: i18n.ts.duplicate,
+				icon: "ph-clipboard-text ph-bold ph-lg",
+				action: duplicate,
+			},
+			{
+				text: i18n.ts.delete,
+				icon: "ph-trash ph-bold ph-lg",
+				danger: true,
+				action: del,
+			},
+		],
+		(ev.currentTarget ?? ev.target) as HTMLElement,
+	);
 }
 
 async function addVariable() {
@@ -528,50 +669,6 @@ async function addVariable() {
 
 function removeVariable(v) {
 	variables = variables.filter((x) => x.name !== v.name);
-}
-
-function getPageBlockList() {
-	return [
-		{
-			label: i18n.ts._pages.contentBlocks,
-			items: [
-				{ value: "section", text: i18n.ts._pages.blocks.section },
-				{ value: "text", text: i18n.ts._pages.blocks.text },
-				{ value: "image", text: i18n.ts._pages.blocks.image },
-				{ value: "textarea", text: i18n.ts._pages.blocks.textarea },
-				{ value: "note", text: i18n.ts._pages.blocks.note },
-				{ value: "canvas", text: i18n.ts._pages.blocks.canvas },
-			],
-		},
-		{
-			label: i18n.ts._pages.inputBlocks,
-			items: [
-				{ value: "button", text: i18n.ts._pages.blocks.button },
-				{
-					value: "radioButton",
-					text: i18n.ts._pages.blocks.radioButton,
-				},
-				{ value: "textInput", text: i18n.ts._pages.blocks.textInput },
-				{
-					value: "textareaInput",
-					text: i18n.ts._pages.blocks.textareaInput,
-				},
-				{
-					value: "numberInput",
-					text: i18n.ts._pages.blocks.numberInput,
-				},
-				{ value: "switch", text: i18n.ts._pages.blocks.switch },
-				{ value: "counter", text: i18n.ts._pages.blocks.counter },
-			],
-		},
-		{
-			label: i18n.ts._pages.specialBlocks,
-			items: [
-				{ value: "if", text: i18n.ts._pages.blocks.if },
-				{ value: "post", text: i18n.ts._pages.blocks.post },
-			],
-		},
-	];
 }
 
 function getScriptBlockList(type: string = null) {
@@ -663,6 +760,7 @@ async function init() {
 
 	if (page) {
 		author = page.user;
+		for (const file of page.attachedFiles) pageFiles.set(file.id, file);
 		pageId = page.id;
 		title = page.title;
 		name = page.name;
@@ -675,51 +773,73 @@ async function init() {
 		content = page.content;
 		variables = page.variables;
 		eyeCatchingImageId = page.eyeCatchingImageId;
+		if (isPlayMode) tab = "script";
 	} else {
-		const id = uuid();
-		content = [
-			{
-				id,
-				type: "text",
-				text: "",
-			},
-		];
+		content = [createBlock("text")];
 	}
 }
 
 init();
 
-const headerActions = $computed(() => []);
+const headerActions = $computed(() =>
+	readonly || choosingKind
+		? []
+		: [
+				{
+					icon: "ph-floppy-disk-back ph-bold ph-lg",
+					text: i18n.ts.save,
+					handler: save,
+				},
+		  ],
+);
 
-const headerTabs = $computed(() => {
-	const tabs = [
-		{
-			key: "settings",
-			title: i18n.ts._pages.pageSetting,
-			icon: "ph-gear-six ph-bold ph-lg",
-		},
-		{
-			key: "contents",
-			title: i18n.ts._pages.contents,
-			icon: "ph-sticker ph-bold ph-lg",
-		},
-		{
-			key: "variables",
-			title: i18n.ts._pages.variables,
-			icon: "ph-magic-wand ph-bold ph-lg",
-		},
-		{
-			key: "script",
-			title: i18n.ts.script,
-			icon: "ph-code ph-bold ph-lg",
-		},
-	];
+const headerTabs = $computed(() =>
+	choosingKind ? [] : getTabs(),
+);
 
-	if (isPlayMode) {
-		return tabs.filter((t) => t.key === "settings" || t.key === "script");
-	}
-	return tabs;
-});
+const getTabs = () => [
+	...(isPlayMode
+		? []
+		: [
+				{
+					key: "contents",
+					title: i18n.ts._pages.body,
+					icon: "ph-article ph-bold ph-lg",
+				},
+		  ]),
+	{
+		key: "settings",
+		title: i18n.ts._pages.pageSetting,
+		icon: "ph-gear-six ph-bold ph-lg",
+	},
+	...(isPlayMode
+		? []
+		: [
+				{
+					key: "preview",
+					title: i18n.ts.preview,
+					icon: "ph-eye ph-bold ph-lg",
+				},
+		  ]),
+	...(showAdvanced && !isPlayMode
+		? [
+				{
+					key: "variables",
+					title: i18n.ts._pages.variables,
+					icon: "ph-magic-wand ph-bold ph-lg",
+				},
+		  ]
+		: []),
+	...(showAdvanced
+		? [
+				{
+					key: "script",
+					title: i18n.ts.script,
+					icon: "ph-code ph-bold ph-lg",
+				},
+		  ]
+		: []),
+];
 
 definePageMetadata(
 	computed(() => {
@@ -739,76 +859,50 @@ definePageMetadata(
 
 <style lang="scss" scoped>
 .jqqmcavi {
-	> .button {
-		& + .button {
-			margin: 0.25rem;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem;
+	margin-bottom: 1rem;
+
+	> .more {
+		min-width: 0;
+	}
+
+	> .status {
+		font-size: 0.85em;
+		opacity: 0.7;
+	}
+}
+
+.article {
+	> .title {
+		display: block;
+		box-sizing: border-box;
+		width: 100%;
+		margin-bottom: 0.5rem;
+		padding: 0.5rem 0;
+		border: none;
+		border-bottom: solid 0.0625rem var(--divider);
+		outline: none;
+		background: transparent;
+		color: var(--fg);
+		font: inherit;
+		font-size: 1.6em;
+		font-weight: bold;
+
+		&:focus {
+			border-bottom-color: var(--accent);
 		}
 	}
 }
 
-.gwbmwxkm {
-	position: relative;
+.preview {
+	padding: 1.5rem;
 
-	> header {
-		> .title {
-			z-index: 1;
-			margin: 0;
-			padding: 0 1rem;
-			line-height: 2.625rem;
-			font-size: 0.9em;
-			font-weight: bold;
-			box-shadow: 0 0.0625rem rgba(#000, 0.07);
-
-			> i {
-				margin-right: 0.375rem;
-			}
-
-			&:empty {
-				display: none;
-			}
-		}
-
-		> .buttons {
-			position: absolute;
-			z-index: 2;
-			top: 0;
-			right: 0;
-
-			> button {
-				padding: 0;
-				width: 2.625rem;
-				font-size: 0.9em;
-				line-height: 2.625rem;
-			}
-		}
-	}
-
-	> section {
-		padding: 0 2rem 2rem 2rem;
-
-		@media (max-width: 31.25rem) {
-			padding: 0 1rem 1rem 1rem;
-		}
-
-		> .view {
-			display: inline-block;
-			margin: 1rem 0 0 0;
-			font-size: 0.875rem;
-		}
-
-		> .content {
-			margin-bottom: 1rem;
-		}
-
-		> .eyeCatch {
-			margin-bottom: 1rem;
-
-			> div {
-				> img {
-					max-width: 100%;
-				}
-			}
-		}
+	> h1 {
+		margin: 0 0 1rem 0;
+		font-size: 1.6em;
 	}
 }
 

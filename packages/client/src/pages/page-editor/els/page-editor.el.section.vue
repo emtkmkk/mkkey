@@ -1,34 +1,39 @@
 <template>
 	<XContainer :draggable="true" @remove="() => $emit('remove')">
 		<template #header
-			><i class="ph-sticker ph-bold ph-lg"></i>
-			{{ value.title }}</template
+			><i class="ph-text-h ph-bold ph-lg"></i>
+			{{ i18n.ts._pages.blocks.section }}</template
 		>
-		<template #func>
-			<button class="_button" @click="rename()">
-				<i class="ph-pencil ph-bold ph-lg"></i>
-			</button>
-			<button class="_button" @click="add()">
-				<i class="ph-plus ph-bold ph-lg"></i>
-			</button>
-		</template>
 
 		<section class="ilrvjyvi">
+			<input
+				v-model="value.title"
+				class="title"
+				type="text"
+				:placeholder="i18n.ts._pages.sectionTitlePlaceholder"
+				:aria-label="i18n.ts._pages.sectionTitlePlaceholder"
+				:readonly="unref(readonly)"
+			/>
 			<XBlocks
 				v-model="value.children"
 				class="children"
 				:hpml="hpml"
-				:readonly="readonly"
+				:readonly="unref(readonly)"
 			/>
 		</section>
 	</XContainer>
 </template>
 
 <script lang="ts" setup>
-import { defineAsyncComponent, inject, onMounted } from "vue";
-import { v4 as uuid } from "uuid";
+/**
+ * @packageDocumentation
+ *
+ * セクション（見出しと、その下の内容）の編集欄。
+ *
+ * @internal
+ */
+import { defineAsyncComponent, inject, unref } from "vue";
 import XContainer from "../page-editor.container.vue";
-import * as os from "@/os";
 import { i18n } from "@/i18n";
 
 const XBlocks = defineAsyncComponent(() => import("../page-editor.blocks.vue"));
@@ -36,52 +41,37 @@ const XBlocks = defineAsyncComponent(() => import("../page-editor.blocks.vue"));
 /** ソース閲覧時は子ブロックの編集を抑止する */
 const readonly = inject("readonly", false);
 
-const props = withDefaults(
-	defineProps<{
-		value: any;
-		hpml: any;
-	}>(),
-	{
-		value: {
-			title: null,
-			children: [],
-		},
-	}
-);
+const props = defineProps<{
+	value: any;
+	hpml: any;
+}>();
 
-const getPageBlockList = inject<(any) => any>("getPageBlockList");
-
-async function rename() {
-	const { canceled, result: title } = await os.inputText({
-		title: "Enter title",
-		default: props.value.title,
-	});
-	if (canceled) return;
-	props.value.title = title;
-}
-
-async function add() {
-	const { canceled, result: type } = await os.select({
-		title: i18n.ts._pages.chooseBlock,
-		groupedItems: getPageBlockList(),
-	});
-	if (canceled) return;
-
-	const id = uuid();
-	props.value.children.push({ id, type });
-}
-
-onMounted(() => {
-	if (props.value.title == null) {
-		rename();
-	}
-});
+// 以前の編集画面で追加された直後のセクションなど、children を持たないデータに備える
+props.value.children ??= [];
 </script>
 
 <style lang="scss" scoped>
 .ilrvjyvi {
+	> .title {
+		display: block;
+		box-sizing: border-box;
+		width: 100%;
+		padding: 0.25rem 1rem;
+		border: none;
+		outline: none;
+		background: transparent;
+		color: var(--fg);
+		font: inherit;
+		font-size: 1.35em;
+		font-weight: bold;
+	}
+
 	> .children {
-		padding: 1rem;
+		padding: 0.5rem 1rem 1rem 1rem;
+
+		@media (max-width: 31.25rem) {
+			padding: 0.5rem 0.5rem 0.5rem 0.5rem;
+		}
 	}
 }
 </style>

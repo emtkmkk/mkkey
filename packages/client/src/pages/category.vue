@@ -223,7 +223,7 @@ definePageMetadata(
 	computed(() =>
 		category
 			? {
-					title: computed(() => category.title || category.name),
+					title: category.title || category.name,
 					avatar: category.user,
 					path: `/@${category.user.username}/categories/${category.name}`,
 					share: {

@@ -313,7 +313,7 @@ definePageMetadata(
 	computed(() =>
 		page
 			? {
-					title: computed(() => page.title || page.name),
+					title: page.title || page.name,
 					avatar: page.user,
 					path: `/@${page.user.username}/pages/${page.name}`,
 					share: {

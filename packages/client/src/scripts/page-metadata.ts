@@ -4,10 +4,12 @@ import {
 	inject,
 	isRef,
 	onActivated,
+	onDeactivated,
 	onMounted,
 	provide,
 	ref,
 	Ref,
+	watch,
 } from "vue";
 
 export const setPageMetadata = Symbol("setPageMetadata");
@@ -41,8 +43,21 @@ export function definePageMetadata(
 			set(_metadata);
 		});
 
+		// 画面は使い回されるため、裏に回った画面がタイトルを上書きしないようにする
+		let active = true;
+
 		onActivated(() => {
+			active = true;
 			set(_metadata);
+		});
+
+		onDeactivated(() => {
+			active = false;
+		});
+
+		// 投稿などを読み込んでからタイトルが決まる画面でも、ブラウザのタブ名に反映する
+		watch(_metadata, () => {
+			if (active) set(_metadata);
 		});
 	}
 }

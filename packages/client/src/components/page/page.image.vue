@@ -1,20 +1,31 @@
 <template>
 	<div class="lzyxtsnt">
 		<ImgWithBlurhash
-			v-if="image"
-			:hash="image.blurhash"
-			:src="image.url"
-			:alt="image.comment"
-			:title="image.comment"
+			v-if="file?.type.startsWith('image/')"
+			:hash="file.blurhash"
+			:src="file.url"
+			:alt="file.comment"
+			:title="file.comment"
 			:cover="false"
 		/>
+		<XMediaList v-else-if="file" :media-list="[file]" stacked />
 	</div>
 </template>
 
 <script lang="ts" setup>
-import { defineComponent, PropType } from "vue";
+/**
+ * @packageDocumentation
+ *
+ * ページのメディアブロック（画像・動画・音声）の表示。
+ *
+ * @remarks
+ * 動画と音声は、投稿やギャラリーと同じ部品（MkMediaList）で表示する。
+ *
+ * @internal
+ */
+import { PropType } from "vue";
 import ImgWithBlurhash from "@/components/MkImgWithBlurhash.vue";
-import * as os from "@/os";
+import XMediaList from "@/components/MkMediaList.vue";
 import { ImageBlock } from "@/scripts/hpml/block";
 import { Hpml } from "@/scripts/hpml/evaluator";
 
@@ -23,7 +34,7 @@ const props = defineProps<{
 	hpml: PropType<Hpml>;
 }>();
 
-const image = props.hpml.page.attachedFiles.find(
+const file = props.hpml.page.attachedFiles.find(
 	(x) => x.id === props.block.fileId
 );
 </script>

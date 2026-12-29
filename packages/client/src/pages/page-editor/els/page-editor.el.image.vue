@@ -1,12 +1,15 @@
 <template>
 	<XContainer type="image" :draggable="true" @remove="() => $emit('remove')">
+		<template #header>
+			<i :class="heading.icon"></i> {{ heading.label }}
+		</template>
 		<template #func>
 			<button
 				v-if="file"
-				v-tooltip="i18n.ts._pages.changeImage"
+				v-tooltip="i18n.ts._pages.changeMedia"
 				class="_button"
 				type="button"
-				:aria-label="i18n.ts._pages.changeImage"
+				:aria-label="i18n.ts._pages.changeMedia"
 				@click="chooseFromMenu"
 			>
 				<i class="ph-folder-notch-open ph-bold ph-lg"></i>
@@ -22,32 +25,38 @@
 		>
 			<MkLoading v-if="uploading" />
 			<img
-				v-else-if="file"
+				v-else-if="file?.type.startsWith('image/')"
 				class="preview"
 				:src="file.url"
 				:alt="file.comment ?? file.name"
 			/>
+			<XMediaList
+				v-else-if="file"
+				class="player"
+				:media-list="[file]"
+				stacked
+			/>
 			<div v-else class="empty" tabindex="0" @paste="onPaste">
 				<p v-if="notFound" class="notFound">
 					<i class="ph-warning-circle ph-bold ph-lg"></i>
-					{{ i18n.ts._pages.imageNotFound }}
+					{{ i18n.ts._pages.mediaNotFound }}
 				</p>
 				<div class="buttons">
 					<MkButton primary inline @click="inputEl?.click()"
 						><i class="ph-upload-simple ph-bold ph-lg"></i>
-						{{ i18n.ts._pages.uploadImage }}</MkButton
+						{{ i18n.ts._pages.uploadMedia }}</MkButton
 					>
 					<MkButton inline @click="chooseFromDrive"
 						><i class="ph-cloud ph-bold ph-lg"></i>
 						{{ i18n.ts.fromDrive }}</MkButton
 					>
 				</div>
-				<p class="hint">{{ i18n.ts._pages.imageDropHint }}</p>
+				<p class="hint">{{ i18n.ts._pages.mediaDropHint }}</p>
 			</div>
 			<input
 				ref="inputEl"
 				type="file"
-				accept="image/*"
+				accept="image/*,video/*,audio/*"
 				multiple
 				hidden
 				@change="onFileSelected"
@@ -60,28 +69,29 @@
 /**
  * @packageDocumentation
  *
- * 画像ブロックの編集欄。
+ * メディアブロック（画像・動画・音声）の編集欄。
  *
  * @remarks
- * 画像は、端末からのアップロード・ドロップ・貼り付け・ドライブからの選択で設定できる。
- * 一度に複数の画像を渡された場合、1 枚目をこのブロックに入れ、
- * 残りはすぐ下に新しい画像ブロックとして追加する。
+ * ファイルは、端末からのアップロード・ドロップ・貼り付け・ドライブからの選択で設定できる。
+ * 一度に複数のファイルを渡された場合、1 つ目をこのブロックに入れ、
+ * 残りはすぐ下に新しいメディアブロックとして追加する。
  *
  * @internal
  */
 import { inject, unref } from "vue";
 import type * as Misskey from "calckey-js";
 import XContainer from "../page-editor.container.vue";
-import { createBlock } from "../page-editor.block-types";
+import { createBlock, getMediaHeading } from "../page-editor.block-types";
 import type { EditorBlock } from "../page-editor.block-types";
 import { pageFilesKey } from "../page-editor.images";
 import {
-	filterImages,
+	filterMedia,
 	getPastedImages,
 	hasDraggedFile,
 	receiveDroppedImages,
 	uploadImages,
 } from "@/scripts/receive-images";
+import XMediaList from "@/components/MkMediaList.vue";
 import MkButton from "@/components/MkButton.vue";
 import * as os from "@/os";
 import { selectFilesOrNull } from "@/scripts/select-file";
@@ -107,7 +117,10 @@ let notFound = $ref(false);
 let uploading = $ref(false);
 let draghover = $ref(false);
 
-/** 受け取った画像をブロックに反映する。空なら何もしない。 */
+/** 入れたファイルに合わせた見出し。空のうちは「メディア」 */
+const heading = $computed(() => getMediaHeading(file?.type));
+
+/** 受け取ったファイルをブロックに反映する。空なら何もしない。 */
 function setImages(images: DriveFile[]) {
 	if (images.length === 0) return;
 	for (const image of images) pageFiles.set(image.id, image);
@@ -164,16 +177,16 @@ function onDrop(ev: DragEvent) {
 }
 
 async function chooseFromDrive() {
-	setImages(filterImages((await os.selectDriveFile(true)) as DriveFile[]));
+	setImages(filterMedia((await os.selectDriveFile(true)) as DriveFile[]));
 }
 
-/** 設定済みの画像を差し替える。アップロード・ドライブ・URL から選べる。 */
+/** 設定済みのファイルを差し替える。アップロード・ドライブ・URL から選べる。 */
 async function chooseFromMenu(ev: MouseEvent) {
 	const files = await selectFilesOrNull(ev.currentTarget);
-	if (files) setImages(filterImages(files));
+	if (files) setImages(filterMedia(files));
 }
 
-/** 保存済みの画像を表示する */
+/** 保存済みのファイルを表示する */
 async function load() {
 	const fileId = props.value.fileId;
 	if (fileId == null) return;
@@ -184,7 +197,7 @@ async function load() {
 	try {
 		const loaded = await os.api("drive/files/show", { fileId });
 		pageFiles.set(fileId, loaded);
-		// 問い合わせ中に別の画像へ差し替えられていたら、そちらを優先する
+		// 問い合わせ中に別のファイルへ差し替えられていたら、そちらを優先する
 		if (props.value.fileId === fileId) file = loaded;
 	} catch {
 		// ドライブから削除された場合など。選び直せる状態にする
@@ -208,6 +221,10 @@ load();
 		max-width: 100%;
 		max-height: 25rem;
 		margin: 0 auto;
+	}
+
+	> .player {
+		padding: 0.75rem;
 	}
 
 	> .empty {

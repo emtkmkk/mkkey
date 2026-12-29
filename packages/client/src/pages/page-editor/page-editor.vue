@@ -474,9 +474,9 @@ function startWith(kind: PageKind) {
 
 //#endregion
 
-//#region 本文の画像とプレビュー
+//#region 本文のメディアとプレビュー
 
-/** 本文で使っている画像。各画像ブロックが読み込み時に追加する。 */
+/** 本文で使っている画像・動画・音声。各メディアブロックが読み込み時に追加する。 */
 const pageFiles = new Map<string, any>();
 provide(pageFilesKey, pageFiles);
 
@@ -792,7 +792,7 @@ function resetToNew() {
 }
 
 function save() {
-	// 画像が抜けたまま保存されないよう、アップロードの完了を待ってもらう
+	// ファイルが抜けたまま保存されないよう、アップロードの完了を待ってもらう
 	if (pendingImageUploads.value > 0) {
 		os.alert({ type: "info", text: i18n.ts._pages.waitForUpload });
 		return;

@@ -36,7 +36,13 @@ export type PageKind = "article" | "dynamic" | "play";
 export const showAdvancedKey: InjectionKey<Ref<boolean>> =
 	Symbol("showAdvanced");
 
-/** ブロックの種類とアイコンの対応 */
+/**
+ * ブロックの種類とアイコンの対応
+ *
+ * @remarks
+ * NOTE: `image` は画像・動画・音声を入れられる「メディア」。
+ * 保存済みのページとサーバー側の処理がこの名前を使っているため、名前は変えていない。
+ */
 const blockIcons = {
 	text: "ph-text-align-left",
 	section: "ph-text-h",
@@ -149,6 +155,31 @@ export function fixBlockTimes(blocks: EditorBlock[]): EditorBlock[] {
 /** ブロックの表示名を返す */
 export function getBlockLabel(type: BlockType): string {
 	return i18n.ts._pages.blocks[type];
+}
+
+/**
+ * メディアブロックに入れたファイルに合わせた、見出しの名前とアイコンを返す
+ *
+ * @param mime - ファイルの種類（例: `video/mp4`）。まだ入れていないときは undefined
+ */
+export function getMediaHeading(mime?: string): {
+	label: string;
+	icon: string;
+} {
+	const kind = mime?.split("/")[0];
+	if (kind === "image") {
+		return { label: i18n.ts.image, icon: getBlockIcon("image") };
+	}
+	if (kind === "video") {
+		return { label: i18n.ts.video, icon: "ph-film-strip ph-bold ph-lg" };
+	}
+	if (kind === "audio") {
+		return {
+			label: i18n.ts._pages.blocks.audio,
+			icon: "ph-music-notes ph-bold ph-lg",
+		};
+	}
+	return { label: getBlockLabel("image"), icon: getBlockIcon("image") };
 }
 
 /** ブロックのアイコンの class を返す */

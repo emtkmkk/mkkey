@@ -16,6 +16,12 @@ export type SectionBlock = BlockBase & {
 	children: (Block | VarBlock)[];
 };
 
+/**
+ * メディアブロック（画像・動画・音声）
+ *
+ * @remarks
+ * NOTE: 元は画像専用だったため、保存済みのページとの互換性のために種類の名前は `image` のままにしている。
+ */
 export type ImageBlock = BlockBase & {
 	type: "image";
 	fileId: string | null;

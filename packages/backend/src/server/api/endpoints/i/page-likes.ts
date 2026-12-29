@@ -56,6 +56,8 @@ export default define(meta, paramDef, async (ps, user) => {
                 .innerJoinAndSelect("like.page", "page")
                 .innerJoinAndSelect("page.user", "pageUser")
                 .andWhere("pageUser.isDeleted = false")
+                // いいねした後に非公開へ変えられたページの内容を、作者以外に返さない
+                .andWhere("(page.isPublic = true OR page.userId = :meId)")
                 .andWhere(
                         "(pageUser.updatedAt IS NULL OR pageUser.updatedAt >= :activeThreshold)",
                         { activeThreshold },

@@ -46,15 +46,18 @@ export const paramDef = {
 	properties: {
 		title: {
 			type: "string",
+			maxLength: 256,
 			description: "ページのタイトル。表示用。",
 		},
 		name: {
 			type: "string",
+			maxLength: 256,
 			minLength: 1,
 			description: "URL 用の一意な名前。例: my-page → /@user/my-page。",
 		},
 		summary: {
 			type: "string",
+			maxLength: 256,
 			nullable: true,
 			description: "ページの要約。一覧やプレビューに使われる。",
 		},

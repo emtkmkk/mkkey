@@ -28,7 +28,8 @@ export const paramDef = {
 
 export default define(meta, paramDef, async (ps, user) => {
 	const page = await Pages.findOneBy({ id: ps.pageId });
-	if (page == null) {
+	// 非公開のページは、作者以外には存在しないものとして扱う（pages/show と同じ）
+	if (page == null || (!page.isPublic && page.userId !== user.id)) {
 		throw new ApiError(meta.errors.noSuchPage);
 	}
 

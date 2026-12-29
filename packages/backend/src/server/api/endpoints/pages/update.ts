@@ -64,9 +64,9 @@ export const paramDef = {
 	type: "object",
 	properties: {
 		pageId: { type: "string", format: "misskey:id" },
-		title: { type: "string" },
-		name: { type: "string", minLength: 1 },
-		summary: { type: "string", nullable: true },
+		title: { type: "string", maxLength: 256 },
+		name: { type: "string", maxLength: 256, minLength: 1 },
+		summary: { type: "string", maxLength: 256, nullable: true },
 		content: {
 			type: "array",
 			items: {

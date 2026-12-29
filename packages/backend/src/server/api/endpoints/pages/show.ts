@@ -86,7 +86,10 @@ export default define(meta, paramDef, async (ps, user) => {
         if (
                 pageAuthor == null ||
                 pageAuthor.isDeleted ||
-                (pageAuthor.updatedAt != null && pageAuthor.updatedAt < activeThreshold)
+                // 作者本人は、しばらく活動していなくても自分のページを開いて編集できるようにする
+                (user?.id !== page.userId &&
+                        pageAuthor.updatedAt != null &&
+                        pageAuthor.updatedAt < activeThreshold)
         ) {
                 throw new ApiError(meta.errors.inactiveUserPage);
         }

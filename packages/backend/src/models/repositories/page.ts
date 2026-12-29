@@ -18,7 +18,9 @@ export const PageRepository = db.getRepository(Page).extend({
 		const attachedFiles: Promise<DriveFile | null>[] = [];
 		const collectFile = (xs: any[]) => {
 			for (const x of xs) {
-				if (x.type === "image") {
+				// NB: 画像が未設定のまま検索すると、TypeORM は値が null の条件を無視するため、
+				// そのユーザーの無関係なファイルがページの応答に混ざってしまう。
+				if (x.type === "image" && x.fileId) {
 					attachedFiles.push(
 						DriveFiles.findOneBy({
 							id: x.fileId,

@@ -106,6 +106,22 @@ export function hasDynamicBlock(blocks: EditorBlock[]): boolean {
 	);
 }
 
+/**
+ * 子を持つブロックに `children` が無ければ補う
+ *
+ * @remarks
+ * 以前の編集画面では、追加した直後のセクションと IF に `children` が入らなかった。
+ * NB: 編集画面を開いた後に補うと「変更あり」と誤って判定されるため、読み込み時に行う。
+ */
+export function fillMissingChildren(blocks: EditorBlock[]): void {
+	for (const block of blocks) {
+		if (block.type === "section" || block.type === "if") {
+			block.children ??= [];
+		}
+		if (block.children) fillMissingChildren(block.children);
+	}
+}
+
 /** ブロックの表示名を返す */
 export function getBlockLabel(type: BlockType): string {
 	return i18n.ts._pages.blocks[type];

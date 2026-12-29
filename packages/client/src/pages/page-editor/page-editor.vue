@@ -7,9 +7,22 @@
 				:tabs="headerTabs"
 		/></template>
 		<MkSpacer v-if="choosingKind" :content-max="700">
+			<XDraftBanner
+				v-if="restorableDraft"
+				:draft="restorableDraft"
+				@restore="restoreDraft"
+				@discard="discardDraft"
+			/>
 			<XKindPicker @choose="startWith" />
 		</MkSpacer>
 		<MkSpacer v-else :content-max="700">
+			<XDraftBanner
+				v-if="restorableDraft"
+				:draft="restorableDraft"
+				:page-updated-at="pageUpdatedAt"
+				@restore="restoreDraft"
+				@discard="discardDraft"
+			/>
 			<div class="jqqmcavi">
 				<MkButton
 					v-if="!readonly"
@@ -41,6 +54,14 @@
 					<i class="ph-lock ph-bold"></i>
 					{{ i18n.ts._pages.notPublic }}
 				</span>
+				<span v-if="draftStatus === 'saved'" class="status">
+					<i class="ph-check ph-bold"></i>
+					{{ i18n.ts._pages._draft.saved }}
+				</span>
+				<span v-else-if="draftStatus === 'failed'" class="status error">
+					<i class="ph-warning-circle ph-bold"></i>
+					{{ i18n.ts._pages._draft.failed }}
+				</span>
 			</div>
 
 			<!-- アップロード中に他のタブへ移っても結果を反映できるよう、破棄せず隠すだけにする -->
@@ -59,7 +80,12 @@
 					:aria-label="i18n.ts._pages.title"
 					:readonly="readonly"
 				/>
-				<XBlocks v-model="content" :hpml="hpml" :readonly="readonly" />
+				<XBlocks
+					:key="contentKey"
+					v-model="content"
+					:hpml="hpml"
+					:readonly="readonly"
+				/>
 			</div>
 
 			<div v-if="tab === 'settings'">
@@ -268,13 +294,29 @@
  *
  * @internal
  */
-import { defineAsyncComponent, computed, provide, watch, onUnmounted } from "vue";
+import {
+	computed,
+	defineAsyncComponent,
+	onDeactivated,
+	onMounted,
+	onUnmounted,
+	provide,
+	watch,
+} from "vue";
 import { v4 as uuid } from "uuid";
 import XVariable from "./page-editor.script-block.vue";
 import XBlocks from "./page-editor.blocks.vue";
+import XDraftBanner from "./page-editor.draft-banner.vue";
+import {
+	loadPageDraft,
+	removePageDraft,
+	savePageDraft,
+} from "./page-editor.drafts";
+import type { PageDraft } from "./page-editor.drafts";
 import XKindPicker from "./page-editor.kind-picker.vue";
 import {
 	createBlock,
+	fillMissingChildren,
 	hasDynamicBlock,
 	showAdvancedKey,
 } from "./page-editor.block-types";
@@ -374,6 +416,8 @@ function startWith(kind: PageKind) {
 		tab = "script";
 	}
 	choosingKind = false;
+	// 種類を選んだだけの状態は、書きかけとして扱わない
+	savedJson = serialize();
 }
 
 //#endregion
@@ -539,6 +583,159 @@ function getSaveOptions() {
 	};
 }
 
+//#region 書きかけの自動保存
+
+/** 最後の変更から、書きかけを保存するまでの時間（ミリ秒） */
+const DRAFT_SAVE_DELAY_MS = 1000;
+
+/** サーバーに保存済みの内容。読み込みが終わるまでと、ページを削除した後は null */
+let savedJson: string | null = null;
+let pageUpdatedAt = $ref<string | null>(null);
+let draftTimer: number | null = null;
+/** 前回の書きかけ。復元するか破棄するまで案内を出す。 */
+let restorableDraft = $ref<PageDraft | null>(null);
+let draftStatus = $ref<"saved" | "failed" | null>(null);
+/** 復元時にブロックの編集欄を作り直し、古い表示を残さないためのキー */
+let contentKey = $ref(0);
+
+function serialize(): string {
+	return JSON.stringify(getSaveOptions());
+}
+
+function cancelDraftTimer() {
+	if (draftTimer != null) window.clearTimeout(draftTimer);
+	draftTimer = null;
+}
+
+/** 今の内容を書きかけとして保存する。サーバーと同じ内容なら、書きかけは残さない。 */
+async function writeDraft() {
+	cancelDraftTimer();
+	if (savedJson == null || readonly) return;
+
+	const json = serialize();
+	try {
+		if (json !== savedJson) {
+			await savePageDraft(pageId, {
+				savedAt: new Date().toISOString(),
+				basePageUpdatedAt: pageUpdatedAt,
+				advanced: advancedEnabled,
+				json,
+			});
+			draftStatus = "saved";
+		} else if (restorableDraft) {
+			// 変更を元に戻しただけなら、まだ復元していない前回の書きかけを残す
+			// NB: IndexedDB は Vue の Proxy を保存できないため、普通のオブジェクトに写す
+			await savePageDraft(pageId, { ...restorableDraft });
+			draftStatus = null;
+		} else {
+			await removePageDraft(pageId);
+			draftStatus = null;
+		}
+	} catch (err) {
+		console.error("Failed to save page draft", err);
+		draftStatus = "failed";
+	}
+}
+
+/** 画面を離れるときに、まだ保存していない変更があればすぐ保存する */
+function flushDraft() {
+	if (draftTimer != null) writeDraft();
+}
+
+watch(
+	() => (readonly ? null : serialize()),
+	() => {
+		if (savedJson == null || readonly) return;
+		cancelDraftTimer();
+		draftTimer = window.setTimeout(writeDraft, DRAFT_SAVE_DELAY_MS);
+	},
+);
+
+/** 前回の書きかけがあれば、復元の案内を出す */
+async function findDraft() {
+	const draft = await loadPageDraft(pageId);
+	if (draft == null) return;
+	if (draft.json === savedJson) {
+		removePageDraft(pageId);
+	} else {
+		restorableDraft = draft;
+	}
+}
+
+async function restoreDraft() {
+	if (restorableDraft == null) return;
+	if (!choosingKind && serialize() !== savedJson) {
+		const { canceled } = await os.confirm({
+			type: "warning",
+			text: i18n.ts._pages._draft.restoreConfirm,
+		});
+		if (canceled || restorableDraft == null) return;
+	}
+
+	const options = JSON.parse(restorableDraft.json);
+	title = options.title;
+	name = options.name;
+	summary = options.summary;
+	font = options.font;
+	script = options.script;
+	alignCenter = options.alignCenter;
+	isPublic = options.isPublic;
+	content = options.content;
+	variables = options.variables;
+	eyeCatchingImageId = options.eyeCatchingImageId;
+	advancedEnabled = restorableDraft.advanced;
+
+	restorableDraft = null;
+	contentKey++;
+	choosingKind = false;
+	tab = isPlayMode ? "script" : "contents";
+}
+
+function discardDraft() {
+	restorableDraft = null;
+	// 今の内容に変更があればそれを残し、無ければ前回の書きかけを消す
+	writeDraft();
+}
+
+onMounted(() => window.addEventListener("pagehide", flushDraft));
+// NOTE: ページは KeepAlive で残るため、別の画面へ移っても unmount されないことがある
+onDeactivated(flushDraft);
+onUnmounted(() => {
+	window.removeEventListener("pagehide", flushDraft);
+	flushDraft();
+});
+
+//#endregion
+
+/**
+ * 新規作成の画面を最初の状態に戻す
+ *
+ * @remarks
+ * NB: 作成後もこの画面はキャッシュに残る。戻しておかないと、次に「ページの作成」を
+ * 開いたときに前のページが表示され、保存すると上書きしてしまう。
+ */
+function resetToNew() {
+	cancelDraftTimer();
+	savedJson = null;
+	tab = "contents";
+	title = "";
+	summary = null;
+	name = Date.now().toString();
+	eyeCatchingImageId = null;
+	font = "sans-serif";
+	content = [createBlock("text")];
+	alignCenter = false;
+	isPublic = true;
+	variables = [];
+	script = "";
+	advancedEnabled = false;
+	restorableDraft = null;
+	draftStatus = null;
+	contentKey++;
+	choosingKind = true;
+	savedJson = serialize();
+}
+
 function save() {
 	// 画像が抜けたまま保存されないよう、アップロードの完了を待ってもらう
 	if (pendingImageUploads.value > 0) {
@@ -547,6 +744,7 @@ function save() {
 	}
 
 	const options = getSaveOptions();
+	const sentJson = JSON.stringify(options);
 
 	const onError = (err) => {
 		if (err.id === "3d81ceae-475f-4600-b2a8-2bc116157532") {
@@ -573,8 +771,13 @@ function save() {
 	if (pageId) {
 		options.pageId = pageId;
 		os.api("pages/update", options)
-			.then((page) => {
-				currentName = name.trim();
+			.then((updated) => {
+				currentName = options.name;
+				// 送信中に書き足した分があれば、書きかけとして残る
+				savedJson = sentJson;
+				pageUpdatedAt = updated.updatedAt;
+				restorableDraft = null;
+				writeDraft();
 				os.alert({
 					type: "success",
 					text: i18n.ts._pages.updated,
@@ -583,14 +786,25 @@ function save() {
 			.catch(onError);
 	} else {
 		os.api("pages/create", options)
-			.then((created) => {
-				pageId = created.id;
-				currentName = name.trim();
+			.then(async (created) => {
+				cancelDraftTimer();
+				await removePageDraft(null);
+				// 送信中に書き足した分は、作成されたページの書きかけとして引き継ぐ
+				const json = serialize();
+				if (json !== sentJson) {
+					await savePageDraft(created.id, {
+						savedAt: new Date().toISOString(),
+						basePageUpdatedAt: created.updatedAt,
+						advanced: advancedEnabled,
+						json,
+					}).catch((err) => console.error(err));
+				}
+				resetToNew();
 				os.alert({
 					type: "success",
 					text: i18n.ts._pages.created,
 				});
-				mainRouter.push(`/pages/edit/${pageId}`);
+				mainRouter.push(`/pages/edit/${created.id}`);
 			})
 			.catch(onError);
 	}
@@ -605,6 +819,9 @@ function del() {
 		os.api("pages/delete", {
 			pageId: pageId,
 		}).then(() => {
+			cancelDraftTimer();
+			savedJson = null;
+			removePageDraft(pageId);
 			os.alert({
 				type: "success",
 				text: i18n.ts._pages.deleted,
@@ -615,16 +832,16 @@ function del() {
 }
 
 function duplicate() {
-	title = `${title} - copy`;
-	name = `${name}-copy`;
-	os.api("pages/create", getSaveOptions()).then((created) => {
-		pageId = created.id;
-		currentName = name.trim();
+	// NB: 元のページの編集画面はキャッシュに残るので、入力中の内容は書き換えない
+	const options = getSaveOptions();
+	options.title = `${options.title} - copy`;
+	options.name = `${options.name}-copy`;
+	os.api("pages/create", options).then((created) => {
 		os.alert({
 			type: "success",
 			text: i18n.ts._pages.created,
 		});
-		mainRouter.push(`/pages/edit/${pageId}`);
+		mainRouter.push(`/pages/edit/${created.id}`);
 	});
 }
 
@@ -770,12 +987,19 @@ async function init() {
 		script = page.script;
 		alignCenter = page.alignCenter;
 		isPublic = page.isPublic;
+		fillMissingChildren(page.content);
 		content = page.content;
+		pageUpdatedAt = page.updatedAt;
 		variables = page.variables;
 		eyeCatchingImageId = page.eyeCatchingImageId;
 		if (isPlayMode) tab = "script";
 	} else {
 		content = [createBlock("text")];
+	}
+
+	if (!readonly) {
+		savedJson = serialize();
+		await findDraft();
 	}
 }
 
@@ -872,6 +1096,11 @@ definePageMetadata(
 	> .status {
 		font-size: 0.85em;
 		opacity: 0.7;
+
+		&.error {
+			color: var(--error);
+			opacity: 1;
+		}
 	}
 }
 

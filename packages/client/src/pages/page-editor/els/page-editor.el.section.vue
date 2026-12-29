@@ -41,13 +41,10 @@ const XBlocks = defineAsyncComponent(() => import("../page-editor.blocks.vue"));
 /** ソース閲覧時は子ブロックの編集を抑止する */
 const readonly = inject("readonly", false);
 
-const props = defineProps<{
+defineProps<{
 	value: any;
 	hpml: any;
 }>();
-
-// 以前の編集画面で追加された直後のセクションなど、children を持たないデータに備える
-props.value.children ??= [];
 </script>
 
 <style lang="scss" scoped>

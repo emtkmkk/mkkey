@@ -18,13 +18,11 @@
 					class="xcukqgmh"
 				>
 					<div class="_block main">
-						<img
-							v-if="page.eyeCatchingImage"
-							class="eyeCatch"
-							:src="page.eyeCatchingImage.url"
-							:alt="page.eyeCatchingImage.comment ?? ''"
-						/>
-						<header class="header">
+						<MkEyeCatchHeader
+							class="header"
+							:image="page.eyeCatchingImage?.url"
+							:alt="page.eyeCatchingImage?.comment"
+						>
 							<h1>{{ page.title || page.name }}</h1>
 							<div class="info">
 								<MkA
@@ -69,7 +67,7 @@
 									><i class="ph-dots-three ph-bold ph-lg"></i
 								></MkButton>
 							</div>
-						</header>
+						</MkEyeCatchHeader>
 						<div class="content">
 							<XPage :page="page" />
 						</div>
@@ -180,6 +178,7 @@
  */
 import { computed, watch } from "vue";
 import XPage from "@/components/page/page.vue";
+import MkEyeCatchHeader from "@/components/MkEyeCatchHeader.vue";
 import MkButton from "@/components/MkButton.vue";
 import * as os from "@/os";
 import { $i } from "@/account";
@@ -345,33 +344,21 @@ definePageMetadata(
 			margin: 1rem;
 		}
 
-		> .eyeCatch {
-			display: block;
-			width: 100%;
-			max-height: 25rem;
-			margin: 0;
-			object-fit: cover;
-		}
-
 		> .header {
-			margin: 1.5rem;
+			margin: 0;
 
-			> h1 {
+			h1 {
 				margin: 0 0 0.75rem 0;
 				font-size: 1.6em;
 				overflow-wrap: anywhere;
 			}
 
-			> .info {
+			.info {
 				display: flex;
 				flex-wrap: wrap;
 				align-items: center;
 				gap: 0.25rem 1rem;
 				font-size: 0.85em;
-
-				> span {
-					opacity: 0.75;
-				}
 
 				> .author {
 					display: flex;
@@ -386,7 +373,7 @@ definePageMetadata(
 				}
 			}
 
-			> .menu {
+			.menu {
 				display: flex;
 				flex-wrap: wrap;
 				align-items: center;
@@ -407,9 +394,10 @@ definePageMetadata(
 			}
 		}
 
+		// 左右の余白は見出しの文字とそろえる
 		> .content,
 		> .dates {
-			margin: 1.5rem;
+			margin: 1.5rem 1rem;
 		}
 
 		> .dates {
@@ -426,7 +414,7 @@ definePageMetadata(
 			flex-wrap: wrap;
 			align-items: center;
 			gap: 0.5rem;
-			margin: 1.5rem;
+			margin: 1.5rem 1rem;
 			padding: 1rem 0 0 0;
 			border-top: solid 0.03125rem var(--divider);
 
@@ -475,7 +463,6 @@ definePageMetadata(
 	}
 
 	&.max-width_450px > .main {
-		> .header,
 		> .content,
 		> .dates,
 		> .actions {

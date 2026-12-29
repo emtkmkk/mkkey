@@ -7,48 +7,43 @@
 			<transition :name="$store.state.animation ? 'fade' : ''" mode="out-in">
 				<div v-if="category" :key="category.id" v-size="{ max: [450] }" class="xcukqgmh">
 					<div class="_block main">
-						<header class="header">
-							<img
-								v-if="category.eyeCatchingImage"
-								class="cover"
-								:src="category.eyeCatchingImage.url"
-								:alt="category.eyeCatchingImage.comment ?? ''"
-							/>
-							<div class="shade"></div>
-							<div class="body">
-								<h1>{{ category.title || category.name }}</h1>
-								<div class="menu-actions">
-									<button
-										v-tooltip="i18n.ts.copyUrl"
-										@click="copyUrl"
+						<MkEyeCatchHeader
+							class="header"
+							:image="category.eyeCatchingImage?.url"
+							:alt="category.eyeCatchingImage?.comment"
+						>
+							<h1>{{ category.title || category.name }}</h1>
+							<div class="menu-actions">
+								<button
+									v-tooltip="i18n.ts.copyUrl"
+									@click="copyUrl"
+									class="menu _button"
+								>
+									<i class="ph-link-simple ph-bold ph-lg" />
+								</button>
+								<button
+									v-tooltip="i18n.ts.download"
+									@click="downloadCategory($event)"
+									class="menu _button"
+								>
+									<i class="ph-download-simple ph-bold ph-lg" />
+								</button>
+								<template
+									v-if="$i && $i.id === category.userId"
+								>
+									<MkA
+										v-tooltip="i18n.ts._categories.editCategory"
 										class="menu _button"
-									>
-										<i class="ph-link-simple ph-bold ph-lg" />
-									</button>
-									<button
-										v-tooltip="i18n.ts.download"
-										@click="downloadCategory($event)"
-										class="menu _button"
-									>
-										<i class="ph-download-simple ph-bold ph-lg" />
-									</button>
-									<template
-										v-if="$i && $i.id === category.userId"
-									>
-										<MkA
-											v-tooltip="i18n.ts._categories.editCategory"
-											class="menu _button"
-											:to="`/categories/edit/${category.id}`"
-											><i class="ph-pencil ph-bold ph-lg"
-										/></MkA>
-									</template>
-									<MkCategoryFollowButton
-										:categoryId="category.id"
-										:initialValue="followCategories.includes(category.id)"
-									/>
-								</div>
+										:to="`/categories/edit/${category.id}`"
+										><i class="ph-pencil ph-bold ph-lg"
+									/></MkA>
+								</template>
+								<MkCategoryFollowButton
+									:categoryId="category.id"
+									:initialValue="followCategories.includes(category.id)"
+								/>
 							</div>
-						</header>
+						</MkEyeCatchHeader>
 						<div class="content">
 							<div>{{ category.summary }}</div>
 							<XCategory :category="category" />
@@ -126,13 +121,14 @@
  * ユーザーが作成した絵文字カテゴリの詳細表示。
  *
  * @remarks
- * - 見出しはアイキャッチ画像の上に文字とボタンを載せる。どんな画像でも読めるよう、画像に暗い幕を重ねる
+ * - 見出しは {@link MkEyeCatchHeader} をページの詳細画面と共用する
  *
  * @public
  */
 import { computed, watch } from "vue";
 import XCategory from "@/components/MkCategory.vue";
 import MkButton from "@/components/MkButton.vue";
+import MkEyeCatchHeader from "@/components/MkEyeCatchHeader.vue";
 import MkCategoryFollowButton from "@/components/MkCategoryFollowButton.vue";
 import * as os from "@/os";
 import { url } from "@/config";
@@ -255,66 +251,31 @@ definePageMetadata(
 		}
 
 		> .header {
-			position: relative;
-			display: flex;
-			align-items: flex-end;
-			// NB: 高さを固定すると、長いタイトルでボタンがはみ出す
-			min-height: 9.375rem;
 			margin: 0;
-			color: #fff;
-			// 画像が無いときの背景
-			background: linear-gradient(to bottom right, #31748f, #9ccfd8);
 
-			> .cover,
-			> .shade {
-				position: absolute;
-				inset: 0;
-				width: 100%;
-				height: 100%;
+			h1 {
+				margin: 0 0 0.75rem 0;
+				overflow-wrap: anywhere;
 			}
 
-			> .cover {
-				object-fit: cover;
-			}
+			.menu-actions {
+				display: flex;
+				align-items: center;
+				gap: 0.25rem;
+				width: fit-content;
+				padding: 0.5rem;
+				border-radius: 1.5rem;
+				background: rgba(0, 0, 0, 0.45);
 
-			> .shade {
-				// 全体を少し暗くし、文字とボタンが載る下側をさらに暗くする
-				background: linear-gradient(
-					rgba(0, 0, 0, 0.4),
-					rgba(0, 0, 0, 0.6)
-				);
-			}
-
-			> .body {
-				position: relative;
-				min-width: 0;
-				padding: 1rem;
-
-				> h1 {
-					margin: 0 0 0.75rem 0;
-					overflow-wrap: anywhere;
-					text-shadow: 0 0 0.375rem rgba(0, 0, 0, 0.6);
-				}
-
-				> .menu-actions {
-					display: flex;
+				> .menu {
+					// ボタンとリンクが混ざるため、中央でそろえてアイコンの上下のずれを防ぐ
+					display: inline-flex;
 					align-items: center;
-					gap: 0.25rem;
-					width: fit-content;
-					padding: 0.5rem;
-					border-radius: 1.5rem;
-					background: rgba(0, 0, 0, 0.45);
-
-					> .menu {
-						// ボタンとリンクが混ざるため、中央でそろえてアイコンの上下のずれを防ぐ
-						display: inline-flex;
-						align-items: center;
-						justify-content: center;
-						flex-shrink: 0;
-						width: 1.9375rem;
-						height: 1.9375rem;
-						color: #fff;
-					}
+					justify-content: center;
+					flex-shrink: 0;
+					width: 1.9375rem;
+					height: 1.9375rem;
+					color: #fff;
 				}
 			}
 		}

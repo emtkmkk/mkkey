@@ -4,6 +4,8 @@ block vars
 	- const user = post.user;
 	- const title = privateMode ? instanceName : post.title;
 	- const url = `${config.url}/gallery/${post.id}`;
+	//- センシティブな投稿の画像は、リンクのプレビューに出さない（note.pug と同じ）
+	- const cover = post.isSensitive ? null : post.files?.find((file) => !file.isSensitive && file.thumbnailUrl);
 
 block title
 	= `${title} | ${instanceName}`
@@ -18,8 +20,8 @@ block og
 		meta(property='og:title'       content= title)
 		meta(property='og:description' content= post.description)
 		meta(property='og:url'         content= url)
-		if post.files && post.files.length > 0
-			meta(property='og:image'       content= post.files[0].thumbnailUrl)
+		if cover
+			meta(property='og:image'       content= cover.thumbnailUrl)
 		meta(property='twitter:card'  content='summary_large_image')
 		meta(property='note:card'      content='summary_large_image')
 

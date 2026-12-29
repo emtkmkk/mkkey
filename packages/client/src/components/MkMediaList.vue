@@ -9,8 +9,12 @@
 		<div
 			v-if="gridSlots.length > 0"
 			class="gird-container"
-			:class="{ dmWidth: inDm, fixedGrid: $store.state.compactGrid }"
-			:data-count="gridSlots.length"
+			:class="{
+				dmWidth: inDm,
+				fixedGrid: $store.state.compactGrid && !stacked,
+				stacked,
+			}"
+			:data-count="stacked ? undefined : gridSlots.length"
 		>
 			<div
 				ref="gallery"
@@ -35,6 +39,7 @@
 						v-else-if="slot.file.type.startsWith('image')"
 						class="image"
 						:data-id="slot.file.id"
+						:style="stacked ? stackedImageStyle(slot.file) : undefined"
 						:image="slot.file"
 						:raw="raw"
 					/>
@@ -93,6 +98,14 @@ const props = defineProps<{
 	fileIds?: string[];
 	raw?: boolean;
 	inDm?: boolean;
+	/**
+	 * 画像を切り抜かず、縦に 1 枚ずつ大きく並べる（ギャラリー用）
+	 *
+	 * @remarks
+	 * 通常の格子表示は 16 枚までしか高さが決まらず、それより多いと何も見えない。
+	 * この表示には枚数の上限が無い。
+	 */
+	stacked?: boolean;
 }>();
 
 const gallery = ref<HTMLElement | null>(null);
@@ -171,6 +184,19 @@ function resolveImageSize(file: misskey.entities.DriveFile): {
 		[w, h] = [h, w];
 	}
 	return { w, h };
+}
+
+/**
+ * 縦並びのときに、読み込み前から画像の縦横比で場所を確保する。
+ *
+ * @param file - 対象ファイル
+ * @returns 寸法が分からない場合は undefined（読み込んだ画像の大きさに任せる）
+ * @internal
+ */
+function stackedImageStyle(file: misskey.entities.DriveFile) {
+	if (!file.properties?.width || !file.properties?.height) return undefined;
+	const { w, h } = resolveImageSize(file);
+	return { aspectRatio: `${w} / ${h}` };
 }
 
 /**
@@ -468,6 +494,31 @@ const previewable = (file: misskey.entities.DriveFile): boolean => {
 		border-radius: var(--radius);
 		overflow: hidden;
 		pointer-events: none;
+
+		&.stacked {
+			margin-top: 0;
+
+			> div {
+				display: grid;
+				grid-template-columns: minmax(0, 1fr);
+				gap: 0.5rem;
+
+				> * {
+					overflow: hidden;
+					// 幅を指定しないと、高さの上限に合わせて縦横比どおりに幅も縮み、左に寄る
+					width: 100%;
+					max-height: 85vh;
+					border-radius: var(--radius);
+					pointer-events: all;
+				}
+
+				// 「サムネイルを切り抜く」設定でも、作品全体が見えるようにする
+				::v-deep(.xubzgfgb > img) {
+					max-height: 85vh;
+					object-fit: contain;
+				}
+			}
+		}
 
 		$num: 1;
 		@while $num <= 16 {

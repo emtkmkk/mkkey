@@ -12,6 +12,7 @@
 				:readonly="readonly"
 				:placeholder="placeholder"
 				:pattern="pattern"
+				:maxlength="maxlength"
 				:autocomplete="autocomplete"
 				:spellcheck="spellcheck"
 				@focus="focused = true"
@@ -76,6 +77,11 @@ export default defineComponent({
 		},
 		pattern: {
 			type: String,
+			required: false,
+		},
+		/** 入力できる最大の文字数 */
+		maxlength: {
+			type: [Number, String],
 			required: false,
 		},
 		placeholder: {

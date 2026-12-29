@@ -117,6 +117,7 @@
 
 					<MkInput
 						v-model="name"
+						maxlength="256"
 						class="_formBlock"
 						:readonly="readonly"
 					>
@@ -132,6 +133,7 @@
 
 					<MkInput
 						v-model="summary"
+						maxlength="256"
 						class="_formBlock"
 						:readonly="readonly"
 					>
@@ -371,12 +373,12 @@ import {
 	showAdvancedKey,
 } from "./page-editor.block-types";
 import type { PageKind } from "./page-editor.block-types";
+import { pageFilesKey } from "./page-editor.images";
 import {
 	hasDraggedFile,
-	pageFilesKey,
 	pendingImageUploads,
 	receiveDroppedImages,
-} from "./page-editor.images";
+} from "@/scripts/receive-images";
 import XPage from "@/components/page/page.vue";
 import MkTextarea from "@/components/form/textarea.vue";
 import MkButton from "@/components/MkButton.vue";

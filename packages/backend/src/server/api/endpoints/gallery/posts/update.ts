@@ -51,8 +51,8 @@ export const paramDef = {
 	type: "object",
 	properties: {
 		postId: { type: "string", format: "misskey:id" },
-		title: { type: "string", minLength: 1 },
-		description: { type: "string", nullable: true },
+		title: { type: "string", minLength: 1, maxLength: 256 },
+		description: { type: "string", nullable: true, maxLength: 2048 },
 		fileIds: {
 			type: "array",
 			uniqueItems: true,

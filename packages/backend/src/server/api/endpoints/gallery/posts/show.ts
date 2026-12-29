@@ -49,7 +49,10 @@ export default define(meta, paramDef, async (ps, me) => {
         if (
                 author == null ||
                 author.isDeleted ||
-                (author.updatedAt != null && author.updatedAt < activeThreshold)
+                // 投稿者本人は、しばらく活動していなくても自分の投稿を開いて編集できるようにする
+                (me?.id !== post.userId &&
+                        author.updatedAt != null &&
+                        author.updatedAt < activeThreshold)
         ) {
                 throw new ApiError(meta.errors.noSuchPost);
         }

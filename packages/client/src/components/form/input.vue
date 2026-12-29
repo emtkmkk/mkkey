@@ -13,6 +13,7 @@
 				:readonly="readonly"
 				:placeholder="placeholder"
 				:pattern="pattern"
+				:maxlength="maxlength"
 				:autocomplete="autocomplete"
 				:spellcheck="spellcheck"
 				:step="step"
@@ -77,6 +78,8 @@ const props = defineProps<{
 	readonly?: boolean;
 	disabled?: boolean;
 	pattern?: string;
+	/** 入力できる最大の文字数 */
+	maxlength?: number | string;
 	placeholder?: string;
 	autofocus?: boolean;
 	autocomplete?: boolean;

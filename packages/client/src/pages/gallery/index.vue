@@ -20,100 +20,105 @@
 				@slide-change="onSlideChange"
 			>
 				<swiper-slide>
-					<MkFolder class="_gap">
-						<template #header
-							><i class="ph-clock ph-bold ph-lg"></i>
-							{{ i18n.ts.recentPosts }}</template
-						>
-						<MkPagination
-							v-slot="{ items }"
-							:pagination="recentPostsPagination"
-							:disable-auto-load="true"
-						>
-							<div class="vfpdbgtk">
-								<MkGalleryPostPreview
-									v-for="post in items"
-									:key="post.id"
-									:post="post"
-									class="post"
-								/>
-							</div>
+					<div v-if="tab === 'recent'" class="slide">
+						<MkPagination :pagination="recentPostsPagination">
+							<template #empty>
+								<div class="empty">
+									<i class="ph-image-square ph-bold"></i>
+									<p>{{ i18n.ts._gallery.emptyRecent }}</p>
+									<MkButton
+										v-if="$i"
+										primary
+										link
+										to="/gallery/new"
+										><i class="ph-plus ph-bold ph-lg"></i>
+										{{ i18n.ts.postToGallery }}</MkButton
+									>
+								</div>
+							</template>
+							<template #default="{ items }">
+								<MkGalleryPostGrid :posts="items" />
+							</template>
 						</MkPagination>
-					</MkFolder>
-					<MkFolder class="_gap">
-						<template #header
-							><i class="ph-fire-simple ph-bold ph-lg"></i>
-							{{ i18n.ts._pages.featured }}</template
+					</div>
+				</swiper-slide>
+				<swiper-slide>
+					<div v-if="tab === 'popular'" class="slide">
+						<!-- 最近いいねされた投稿が無ければ、見出しごと出さない -->
+						<section
+							v-if="featuredPosts.length > 0"
+							class="section"
 						>
-						<MkPagination
-							v-slot="{ items }"
-							:pagination="featuredPostsPagination"
-							:disable-auto-load="true"
-						>
-							<div class="vfpdbgtk">
-								<MkGalleryPostPreview
-									v-for="post in items"
-									:key="post.id"
-									:post="post"
-									class="post"
-								/>
-							</div>
-						</MkPagination>
-					</MkFolder>
-					<MkFolder class="_gap">
-						<template #header
-							><i class="ph-trend-up ph-bold ph-lg"></i>
-							{{ i18n.ts.popularPosts }}</template
-						>
-						<MkPagination
-							v-slot="{ items }"
-							:pagination="popularPostsPagination"
-							:disable-auto-load="true"
-						>
-							<div class="vfpdbgtk">
-								<MkGalleryPostPreview
-									v-for="post in items"
-									:key="post.id"
-									:post="post"
-									class="post"
-								/>
-							</div>
-						</MkPagination>
-					</MkFolder>
+							<h2>
+								<i class="ph-fire-simple ph-bold ph-lg"></i>
+								{{ i18n.ts._gallery.featured }}
+							</h2>
+							<MkGalleryPostGrid :posts="featuredPosts" />
+						</section>
+						<section class="section">
+							<h2>
+								<i class="ph-trend-up ph-bold ph-lg"></i>
+								{{ i18n.ts._gallery.popular }}
+							</h2>
+							<MkPagination :pagination="popularPostsPagination">
+								<template #empty>
+									<div class="empty">
+										<i class="ph-heart ph-bold"></i>
+										<p>
+											{{ i18n.ts._gallery.emptyPopular }}
+										</p>
+									</div>
+								</template>
+								<template #default="{ items }">
+									<MkGalleryPostGrid :posts="items" />
+								</template>
+							</MkPagination>
+						</section>
+					</div>
 				</swiper-slide>
 				<swiper-slide v-if="$i">
-					<MkPagination
-						v-slot="{ items }"
-						:pagination="likedPostsPagination"
-					>
-						<div class="vfpdbgtk">
-							<MkGalleryPostPreview
-								v-for="like in items"
-								:key="like.id"
-								:post="like.post"
-								class="post"
-							/>
-						</div>
-					</MkPagination>
+					<div v-if="tab === 'liked'" class="slide">
+						<MkPagination :pagination="likedPostsPagination">
+							<template #empty>
+								<div class="empty">
+									<i class="ph-image-square ph-bold"></i>
+									<p>{{ i18n.ts._gallery.emptyLiked }}</p>
+								</div>
+							</template>
+							<template #default="{ items }">
+								<MkGalleryPostGrid
+									:posts="items.map((like) => like.post)"
+								/>
+							</template>
+						</MkPagination>
+					</div>
 				</swiper-slide>
 				<swiper-slide v-if="$i">
-					<MkA to="/gallery/new" class="_link" style="margin: 1rem"
-						><i class="ph-plus ph-bold ph-lg"></i>
-						{{ i18n.ts.postToGallery }}</MkA
-					>
-					<MkPagination
-						v-slot="{ items }"
-						:pagination="myPostsPagination"
-					>
-						<div class="vfpdbgtk">
-							<MkGalleryPostPreview
-								v-for="post in items"
-								:key="post.id"
-								:post="post"
-								class="post"
-							/>
-						</div>
-					</MkPagination>
+					<div v-if="tab === 'my'" class="slide">
+						<MkButton class="new" primary link to="/gallery/new"
+							><i class="ph-plus ph-bold ph-lg"></i>
+							{{ i18n.ts.postToGallery }}</MkButton
+						>
+						<MkPagination :pagination="myPostsPagination">
+							<template #empty>
+								<div class="empty">
+									<i class="ph-image-square ph-bold"></i>
+									<p>{{ i18n.ts._gallery.emptyMy }}</p>
+									<MkButton
+										v-if="$i"
+										primary
+										link
+										to="/gallery/new"
+										><i class="ph-plus ph-bold ph-lg"></i>
+										{{ i18n.ts.postToGallery }}</MkButton
+									>
+								</div>
+							</template>
+							<template #default="{ items }">
+								<MkGalleryPostGrid :posts="items" />
+							</template>
+						</MkPagination>
+					</div>
 				</swiper-slide>
 			</swiper>
 		</MkSpacer>
@@ -124,16 +129,17 @@
 /**
  * @packageDocumentation
  *
- * ギャラリー一覧（探索・いいね・自分の投稿）を表示するページ。
+ * ギャラリー一覧（新着・人気・いいねした投稿・自分の投稿）を表示するページ。
  *
  * @public
  */
-import { computed, watch } from "vue";
+import { watch } from "vue";
 import { Virtual } from "swiper";
 import { Swiper, SwiperSlide } from "swiper/vue";
-import MkFolder from "@/components/MkFolder.vue";
+import MkButton from "@/components/MkButton.vue";
 import MkPagination from "@/components/MkPagination.vue";
-import MkGalleryPostPreview from "@/components/MkGalleryPostPreview.vue";
+import MkGalleryPostGrid from "@/components/MkGalleryPostGrid.vue";
+import * as os from "@/os";
 import { definePageMetadata } from "@/scripts/page-metadata";
 import { i18n } from "@/i18n";
 import { useRouter } from "@/router";
@@ -145,9 +151,9 @@ import "swiper/scss/virtual";
 const router = useRouter();
 
 const tabs = $computed(() =>
-	$i ? ["explore", "liked", "my"] : ["explore"],
+	$i ? ["recent", "popular", "liked", "my"] : ["recent", "popular"]
 );
-let tab = $ref("explore");
+let tab = $ref("recent");
 watch($$(tab), () => syncSlide(tabs.indexOf(tab)));
 watch(
 	$$(tabs),
@@ -156,50 +162,65 @@ watch(
 			tab = newTabs[0];
 		}
 	},
-	{ immediate: true },
+	{ immediate: true }
 );
 
 const recentPostsPagination = {
 	endpoint: "gallery/posts" as const,
-	limit: 6,
-};
-const featuredPostsPagination = {
-	endpoint: "gallery/featured" as const,
-	limit: 5,
-	// この API はページ送りに対応していない（件数分か全件を返すだけ）
-	noPaging: true,
+	limit: 24,
 };
 const popularPostsPagination = {
 	endpoint: "gallery/popular" as const,
-	limit: 5,
-	// この API はページ送りに対応していない（件数分か全件を返すだけ）
+	limit: 10,
+	// この API はページ送りに対応していない（いいねの多い順に 10 件を返すだけ）
 	noPaging: true,
 };
 const myPostsPagination = {
 	endpoint: "i/gallery/posts" as const,
-	limit: 5,
+	limit: 24,
 };
 const likedPostsPagination = {
 	endpoint: "i/gallery/likes" as const,
-	limit: 5,
+	limit: 24,
 };
 
-const headerActions = $computed(() => [
-	{
-		icon: "ph-plus ph-bold ph-lg",
-		text: i18n.ts.create,
-		handler: () => {
-			router.push("/gallery/new");
-		},
+/** 直近 3 日間に投稿されて、いいねの付いた投稿 */
+let featuredPosts = $ref([]);
+
+watch(
+	$$(tab),
+	async () => {
+		if (tab !== "popular") return;
+		featuredPosts = await os.api("gallery/featured");
 	},
-]);
+	{ immediate: true }
+);
+
+const headerActions = $computed(() =>
+	$i
+		? [
+				{
+					icon: "ph-plus ph-bold ph-lg",
+					text: i18n.ts.postToGallery,
+					handler: () => {
+						router.push("/gallery/new");
+					},
+				},
+		  ]
+		: []
+);
 
 const headerTabs = $computed(() => {
 	const result = [
 		{
-			key: "explore",
-			title: i18n.ts.gallery,
-			icon: "ph-image-square ph-bold ph-lg",
+			key: "recent",
+			title: i18n.ts._gallery.recent,
+			icon: "ph-clock ph-bold ph-lg",
+		},
+		{
+			key: "popular",
+			title: i18n.ts._gallery.popular,
+			icon: "ph-fire-simple ph-bold ph-lg",
 		},
 	];
 	if ($i) {
@@ -213,7 +234,7 @@ const headerTabs = $computed(() => {
 				key: "my",
 				title: i18n.ts._gallery.my,
 				icon: "ph-crown-simple ph-bold ph-lg",
-			},
+			}
 		);
 	}
 	return result;
@@ -242,13 +263,38 @@ function syncSlide(index) {
 </script>
 
 <style lang="scss" scoped>
-.vfpdbgtk {
-	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(16.25rem, 1fr));
-	grid-gap: 0.75rem;
-	margin: 0 var(--margin);
+.slide {
+	> .new {
+		margin: 0 auto var(--margin) auto;
+	}
 
-	> .post {
+	> .section {
+		& + .section {
+			margin-top: 2rem;
+		}
+
+		> h2 {
+			margin: 0 0 0.75rem 0;
+			font-size: 1em;
+		}
+	}
+}
+
+.empty {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	padding: 3rem 1rem;
+	text-align: center;
+
+	> i {
+		font-size: 2.5rem;
+		opacity: 0.5;
+	}
+
+	> p {
+		margin: 0.75rem 0 1.25rem 0;
+		opacity: 0.8;
 	}
 }
 </style>

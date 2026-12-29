@@ -55,13 +55,13 @@ import insertTextAtCursor from "insert-text-at-cursor";
 import XContainer from "../page-editor.container.vue";
 import { createBlock } from "../page-editor.block-types";
 import type { EditorBlock } from "../page-editor.block-types";
+import { pageFilesKey } from "../page-editor.images";
 import {
 	getPastedImages,
 	hasDraggedFile,
-	pageFilesKey,
 	receiveDroppedImages,
 	uploadImages,
-} from "../page-editor.images";
+} from "@/scripts/receive-images";
 import * as os from "@/os";
 import { Autocomplete } from "@/scripts/autocomplete";
 import { i18n } from "@/i18n";

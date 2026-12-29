@@ -74,14 +74,14 @@ import type * as Misskey from "calckey-js";
 import XContainer from "../page-editor.container.vue";
 import { createBlock } from "../page-editor.block-types";
 import type { EditorBlock } from "../page-editor.block-types";
+import { pageFilesKey } from "../page-editor.images";
 import {
 	filterImages,
 	getPastedImages,
 	hasDraggedFile,
-	pageFilesKey,
 	receiveDroppedImages,
 	uploadImages,
-} from "../page-editor.images";
+} from "@/scripts/receive-images";
 import MkButton from "@/components/MkButton.vue";
 import * as os from "@/os";
 import { selectFilesOrNull } from "@/scripts/select-file";

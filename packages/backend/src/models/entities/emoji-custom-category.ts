@@ -63,8 +63,16 @@ export class EmojiCustomCategory {
 	})
 	public eyeCatchingImageId: DriveFile["id"] | null;
 
+	/**
+	 * アイキャッチ画像。
+	 *
+	 * @remarks
+	 * NB: 画像をドライブから消してもカテゴリは残し、アイキャッチ画像だけを外す。CASCADE にするとカテゴリごと消える。
+	 *
+	 * @internal
+	 */
 	@ManyToOne(type => DriveFile, {
-		onDelete: 'CASCADE',
+		onDelete: 'SET NULL',
 	})
 	@JoinColumn()
 	public eyeCatchingImage: DriveFile | null;

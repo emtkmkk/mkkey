@@ -91,6 +91,7 @@ import "vue-plyr/dist/vue-plyr.css";
 import { i18n } from "@/i18n";
 import bytes from "@/filters/bytes";
 import { isMobileData } from "@/scripts/datasaver";
+import { shouldHideMedia } from "@/scripts/should-hide-media";
 import { watchVideoFullscreenOrientation } from "@/scripts/video-fullscreen-orientation";
 
 const props = defineProps<{
@@ -113,12 +114,7 @@ const videoType = computed(() => {
 		: props.video.type;
 });
 
-const hide = ref(
-	defaultStore.state.nsfw === "force" ||
-		defaultStore.state.enableDataSaverMode
-		? true
-		: props.video.isSensitive && defaultStore.state.nsfw !== "ignore"
-);
+const hide = ref(shouldHideMedia(props.video));
 
 async function show() {
 	if (props.video.isSensitive && defaultStore.state.openPopupNsfwToCarrior && isMobileData()) {

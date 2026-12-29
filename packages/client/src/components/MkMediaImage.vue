@@ -93,10 +93,16 @@ import { i18n } from "@/i18n";
 import bytes from "@/filters/bytes";
 import * as os from "@/os";
 import { isMobileData } from "@/scripts/datasaver";
+import { shouldHideMedia } from "@/scripts/should-hide-media";
 
 const props = defineProps<{
 	image: misskey.entities.DriveFile;
 	raw?: boolean;
+}>();
+
+const emit = defineEmits<{
+	/** 隠していた画像を、見る人が表示したとき */
+	(ev: "show"): void;
 }>();
 
 let hide = $ref(true);
@@ -133,6 +139,7 @@ async function show() {
 	} else {
                 hide = false;
         }
+	emit("show");
 }
 
 /**
@@ -158,12 +165,7 @@ function onAnchorClick(ev: MouseEvent) {
 watch(
 	() => props.image,
 	() => {
-		hide =
-			defaultStore.state.nsfw === "force" ||
-			defaultStore.state.enableDataSaverMode
-				? true
-				: props.image.isSensitive &&
-				  defaultStore.state.nsfw !== "ignore";
+		hide = shouldHideMedia(props.image);
 	},
 	{
 		deep: true,

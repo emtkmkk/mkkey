@@ -34,7 +34,7 @@ export default defineComponent({
 			if (this.block.action === "dialog") {
 				this.hpml.eval();
 				os.alert({
-					text: this.hpml.interpolate(this.block.content),
+					text: this.hpml.interpolateMfm(this.block.content),
 				});
 			} else if (this.block.action === "resetRandom") {
 				this.hpml.updateRandomSeed(Math.random());
@@ -66,7 +66,7 @@ export default defineComponent({
 				}
 				os.alert({
 					type: "success",
-					text: this.hpml.interpolate(this.block.message),
+					text: this.hpml.interpolateMfm(this.block.message),
 				});
 			} else if (this.block.action === "callAiScript") {
 				this.hpml.callAiScript(this.block.fn);

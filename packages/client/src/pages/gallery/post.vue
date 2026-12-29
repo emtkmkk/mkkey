@@ -40,7 +40,9 @@
 								/></span>
 							</div>
 							<div v-if="post.description" class="description">
-								<Mfm :text="post.description" />
+								<Mfm
+									:text="preprocessForView(post.description)"
+								/>
 							</div>
 							<div class="actions">
 								<MkButton
@@ -147,6 +149,7 @@ import { userPage } from "@/filters/user";
 import { definePageMetadata } from "@/scripts/page-metadata";
 import { shareAvailable } from "@/scripts/share-available";
 import { pleaseLogin } from "@/scripts/please-login";
+import { preprocessForView } from "@/scripts/preprocess";
 import copyToClipboard from "@/scripts/copy-to-clipboard";
 import { useRouter } from "@/router";
 import { $i } from "@/account";

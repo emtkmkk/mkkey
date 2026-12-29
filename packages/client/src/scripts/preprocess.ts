@@ -1,10 +1,97 @@
+/**
+ * @packageDocumentation
+ *
+ * MFM のうち、表示側（`components/mfm.ts`）が直接は扱えない書き方を、扱える書き方へ変換する。
+ *
+ * @remarks
+ * - 入力候補（`mfm-tags.ts`）には `$[c ]`・`$[daku ]`・`$[zip ]` など、変換しないと動かないものが含まれる
+ * - 投稿は送信前に {@link preprocess} で変換する
+ * - ページとギャラリーの文章は書いたまま保存し、表示するときに {@link preprocessForView} で変換する。
+ *   ページの変数（`{名前}`）は表示のときに中身が決まるので、保存前には変換できないため
+ *
+ * @internal
+ */
 import * as mfm from "mfm-js";
 import { defaultStore, noteActions } from "@/store";
 import { expandKaTeXMacro } from "@/scripts/katex-macro";
 import { str_to_mr } from "@/scripts/convert-mr";
 import { zipText } from "@/scripts/mfm-zip";
 
-export function preprocess(text: string): string {
+/**
+ * `$[time 日時]` を、時差に影響されない `$[unixtime 秒]` に変える
+ *
+ * @param node - 対象の要素。変換できるときは中身を書き換える
+ * @returns 書き換えたかどうか
+ * @internal
+ */
+function convertTimeNode(node: mfm.MfmNode): boolean {
+	if (
+		node.type !== "fn" ||
+		(node.props.name !== "unixtime" && node.props.name !== "time")
+	) {
+		return false;
+	}
+	const text = mfm.toString(node.children ?? []);
+	if (
+		node.props.name !== "time" &&
+		(!text || Number.isFinite(Number(text)))
+	) {
+		return false;
+	}
+	const date = Date.parse(text);
+	if (!Number.isFinite(date)) return false;
+
+	node.props.name = "unixtime";
+	node.children = [
+		{ type: "text", props: { text: String(Math.floor(date / 1000)) } },
+	];
+	return true;
+}
+
+/**
+ * 文章の中の日時を、書いた人の時刻で確定させる
+ *
+ * @remarks
+ * 書いたまま保存する文章（ページとギャラリー）を保存する直前に使う。
+ * NB: 表示のときに変換すると、見る人の端末の時差で違う日時になる。
+ *
+ * @param text - 保存する文章
+ * @returns 日時を確定させた文章。日時が無ければ元の文章をそのまま返す
+ * @internal
+ */
+export function fixMfmTime(text: string): string {
+	if (!/\$\[(unix)?time[ .]/.test(text)) return text;
+
+	const nodes = mfm.parse(text);
+	let changed = false;
+	mfm.inspect(nodes, (node) => {
+		if (convertTimeNode(node)) changed = true;
+	});
+	return changed ? mfm.toString(nodes) : text;
+}
+
+/**
+ * 書いたまま保存されている文章を、表示できる MFM に変換する
+ *
+ * @param text - 保存されている文章
+ * @returns 表示用の文章。変換が要る書き方が無ければ元の文章をそのまま返す
+ * @internal
+ */
+export function preprocessForView(text: string): string {
+	// 変換の対象は $[ ] の書き方だけ。無ければ元の文章に一切触らない
+	return text.includes("$[") ? preprocess(text, false) : text;
+}
+
+/**
+ * 投稿の前に、表示側が扱えない MFM を扱える書き方へ変換する
+ *
+ * @param text - 変換する文章
+ * @param applyUserSettings - 句読点の置き換えや KaTeX マクロなど、今の利用者の設定も反映するか。
+ *   NB: 他の人が書いた文章に使うときは false にする。見る人の設定で文章が変わってしまうため
+ * @returns 変換後の文章
+ * @internal
+ */
+export function preprocess(text: string, applyUserSettings = true): string {
 	const parsedKaTeXMacro =
 		localStorage.getItem("customKaTeXMacroParsed") ?? "{}";
 	const maxNumberOfExpansions = 200; // to prevent infinite expansion loops
@@ -16,7 +103,7 @@ export function preprocess(text: string): string {
 		let nodes = mfm.parse(_text);
 
 		mfm.inspect(nodes, (node) => {
-			if (defaultStore.state.enableCustomKaTeXMacro) {
+			if (applyUserSettings && defaultStore.state.enableCustomKaTeXMacro) {
 				if (node["type"] === "mathInline" || node["type"] === "mathBlock") {
 					node["props"]["formula"] = expandKaTeXMacro(
 						node["props"]["formula"],
@@ -25,7 +112,7 @@ export function preprocess(text: string): string {
 					);
 				}
 			}
-			if (defaultStore.state.postReplaceMark && node.type === "text" && node.props.text) {
+			if (applyUserSettings && defaultStore.state.postReplaceMark && node.type === "text" && node.props.text) {
 				node.props.text = node.props.text.replace(/([ぁ-んァ-ヶー一-龠々])(\.|．)/g, '$1。').replace(/([ぁ-んァ-ヶー一-龠々])(,|，)/g, '$1、')
 			}
 			if (node.type === "fn" && node.props.args?.fps) {
@@ -155,24 +242,7 @@ export function preprocess(text: string): string {
 			) {
 				node.props.name = "scale"
 			}
-			if (
-				node.type === "fn" &&
-				(node.props.name === "unixtime" || node.props.name === "time")
-			) {
-				const ctext = mfm.toString(node.children);
-				if (
-					node.props.name === "time" ||
-					(ctext && !Number.isFinite(Number(ctext)))
-				) {
-					const pdate = Date.parse(ctext);
-					if (Number.isFinite(pdate)) {
-						node.props.name = "unixtime";
-						node.children = [
-							{ type: "text", props: { text: Math.floor(pdate / 1000) } },
-						];
-					}
-				}
-			}
+			convertTimeNode(node);
 		});
 
 		text = mfm.toString(nodes);

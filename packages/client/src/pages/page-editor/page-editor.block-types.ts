@@ -13,6 +13,7 @@ import type { InjectionKey, Ref } from "vue";
 import { v4 as uuid } from "uuid";
 import * as os from "@/os";
 import { i18n } from "@/i18n";
+import { fixMfmTime } from "@/scripts/preprocess";
 import type { MenuItem } from "@/types/menu";
 
 /** 編集中のブロック。種類ごとの項目は各編集コンポーネントが読み書きする。 */
@@ -120,6 +121,29 @@ export function fillMissingChildren(blocks: EditorBlock[]): void {
 		}
 		if (block.children) fillMissingChildren(block.children);
 	}
+}
+
+/**
+ * 保存用に、文章の中の日時（`$[time ]`）を書いた人の時刻で確定させた写しを作る
+ *
+ * @remarks
+ * 編集中の内容は書き換えない。送信する内容にだけ使う。
+ */
+export function fixBlockTimes(blocks: EditorBlock[]): EditorBlock[] {
+	// MFM として表示する項目
+	const mfmKeys = ["text", "content", "message"];
+	return blocks.map((block) => {
+		const fixed = { ...block };
+		if (["text", "post", "button"].includes(block.type)) {
+			for (const key of mfmKeys) {
+				if (typeof fixed[key] === "string") {
+					fixed[key] = fixMfmTime(fixed[key]);
+				}
+			}
+		}
+		if (block.children) fixed.children = fixBlockTimes(block.children);
+		return fixed;
+	});
 }
 
 /** ブロックの表示名を返す */

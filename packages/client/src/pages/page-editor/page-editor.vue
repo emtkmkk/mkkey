@@ -369,6 +369,7 @@ import XKindPicker from "./page-editor.kind-picker.vue";
 import {
 	createBlock,
 	fillMissingChildren,
+	fixBlockTimes,
 	hasDynamicBlock,
 	showAdvancedKey,
 } from "./page-editor.block-types";
@@ -809,6 +810,7 @@ function save() {
 		return;
 	}
 	const sentJson = JSON.stringify(options);
+	options.content = fixBlockTimes(options.content);
 
 	const onError = (err) => {
 		if (err.id === "3d81ceae-475f-4600-b2a8-2bc116157532") {
@@ -900,6 +902,7 @@ function duplicate() {
 	const options = getSaveOptions();
 	options.title = `${options.title} - copy`;
 	options.name = `${options.name}-copy`;
+	options.content = fixBlockTimes(options.content);
 	os.api("pages/create", options).then((created) => {
 		os.alert({
 			type: "success",

@@ -91,14 +91,14 @@ export default defineComponent({
 			text:
 				$i == null
 					? this.hpml
-							.interpolate(this.block.text)
+							.interpolateMfm(this.block.text)
 							.replaceAll(/:\w*?_?([a-zA-Z0-9]+):/g, (m, p1) =>
 								p1.toUpperCase().includes("STAR")
 									? p1.toUpperCase()
 									: ""
 							)
 							.replaceAll("STAR", "☆")
-					: this.hpml.interpolate(this.block.text),
+					: this.hpml.interpolateMfm(this.block.text),
 			posted: false,
 			posting: false,
 			localOnly:
@@ -121,13 +121,13 @@ export default defineComponent({
 				this.text =
 					$i == null
 						? this.hpml
-								.interpolate(this.block.text)
+								.interpolateMfm(this.block.text)
 								.replaceAll(
 									/:\w*?_?([a-zA-Z0-9]+):/g,
 									(m, p1) => p1.toUpperCase()
 								)
 								.replaceAll("STAR", "☆")
-						: this.hpml.interpolate(this.block.text);
+						: this.hpml.interpolateMfm(this.block.text);
 			},
 			deep: true,
 		},

@@ -29,7 +29,7 @@ export default defineComponent({
 	},
 	data() {
 		return {
-			text: this.hpml.interpolate(this.block.text),
+			text: this.hpml.interpolateMfm(this.block.text),
 		};
 	},
 	computed: {
@@ -44,7 +44,7 @@ export default defineComponent({
 	watch: {
 		"hpml.vars": {
 			handler() {
-				this.text = this.hpml.interpolate(this.block.text);
+				this.text = this.hpml.interpolateMfm(this.block.text);
 			},
 			deep: true,
 		},

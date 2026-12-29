@@ -8,6 +8,7 @@ import type { AiscriptRuntime } from "../aiscript/runtime";
 import { collectPageVars } from "../collect-page-vars";
 import { initHpmlLib, initAiLib } from "./lib";
 import * as os from "@/os";
+import { preprocessForView } from "@/scripts/preprocess";
 import { markRaw, ref, Ref, unref } from "vue";
 import type { Expr, Variable } from "./expr";
 import { isLiteralValue } from "./expr";
@@ -139,6 +140,37 @@ export class Hpml {
 			const v = unref(this.vars)[match.slice(1, -1).trim()];
 			return v == null ? "NULL" : v.toString();
 		});
+	}
+
+	/**
+	 * MFM として表示する文章に、変数の値を埋め込む
+	 *
+	 * @remarks
+	 * 数式の `\frac{a}{b}` やコードの `{ }` を変数と間違えて「NULL」にしないよう、
+	 * 数式とコードの中では、実際にある変数だけを置き換える。
+	 *
+	 * @param str - ページに保存されている文章
+	 * @returns 表示用の MFM
+	 * @internal
+	 */
+	@autobind
+	public interpolateMfm(str: string | null | undefined): string {
+		if (str == null) return "";
+		// 区切りを ( ) で囲むと、split の結果の奇数番目に数式とコードが入る
+		const text = str
+			.split(
+				/(```[\s\S]*?```|`[^`\n]+`|\\\([^\n]*?\\\)|\\\[[\s\S]*?\\\])/,
+			)
+			.map((part, i) =>
+				i % 2 === 0
+					? this.interpolate(part)
+					: part.replace(/{(.+?)}/g, (match) => {
+							const v = unref(this.vars)[match.slice(1, -1).trim()];
+							return v == null ? match : v.toString();
+					  }),
+			)
+			.join("");
+		return preprocessForView(text);
 	}
 
 	@autobind

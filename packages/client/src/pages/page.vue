@@ -38,15 +38,6 @@
 									/>
 									<MkUserName :user="page.user" />
 								</MkA>
-								<span
-									><MkTime
-										:time="page.createdAt"
-										mode="detail"
-								/></span>
-								<span v-if="page.createdAt != page.updatedAt">
-									{{ i18n.ts.updatedAt }}:
-									<MkTime :time="page.updatedAt" />
-								</span>
 								<span v-if="!page.isPublic">
 									<i class="ph-lock ph-bold"></i>
 									{{ i18n.ts._pages.notPublic }}
@@ -82,6 +73,16 @@
 						<div class="content">
 							<XPage :page="page" />
 						</div>
+						<div class="dates">
+							<span
+								>{{ i18n.ts.createdAt }}:
+								<MkTime :time="page.createdAt" mode="detail"
+							/></span>
+							<span v-if="page.createdAt != page.updatedAt"
+								>{{ i18n.ts.updatedAt }}:
+								<MkTime :time="page.updatedAt" mode="detail"
+							/></span>
+						</div>
 						<div class="actions">
 							<div class="like">
 								<MkButton
@@ -102,7 +103,7 @@
 									v-tooltip="i18n.ts._pages.like"
 									class="button"
 									@click="like()"
-									><i class="ph-heart ph-bold"></i
+									><i class="ph-heart ph-bold ph-lg"></i
 									><span
 										v-if="page.likedCount > 0"
 										class="count"
@@ -118,7 +119,7 @@
 									@click="shareWithNote"
 								>
 									<i
-										class="ph-repeat ph-bold ph-lg ph-fw ph-lg"
+										class="ph-repeat ph-bold ph-lg ph-fw"
 									></i>
 								</button>
 								<button
@@ -129,7 +130,7 @@
 									@click="share"
 								>
 									<i
-										class="ph-share-network ph-bold ph-lg ph-fw ph-lg"
+										class="ph-share-network ph-bold ph-lg ph-fw"
 									></i>
 								</button>
 							</div>
@@ -395,11 +396,29 @@ definePageMetadata(
 				> .more {
 					min-width: 0;
 				}
+
+				// アイコンと文字を中央でそろえる
+				::v-deep(.content) {
+					display: flex;
+					align-items: center;
+					justify-content: center;
+					gap: 0.35em;
+				}
 			}
 		}
 
-		> .content {
+		> .content,
+		> .dates {
 			margin: 1.5rem;
+		}
+
+		> .dates {
+			display: flex;
+			flex-wrap: wrap;
+			justify-content: flex-end;
+			gap: 0.25rem 1rem;
+			font-size: 0.85em;
+			opacity: 0.75;
 		}
 
 		> .actions {
@@ -419,6 +438,13 @@ definePageMetadata(
 					--buttonHoverBg: rgb(216 71 106 / 10%);
 					color: #eb6f92;
 
+					// 隣の共有ボタンとアイコンの高さをそろえる
+					::v-deep(.content) {
+						display: flex;
+						align-items: center;
+						justify-content: center;
+					}
+
 					::v-deep(.count) {
 						margin-left: 0.5em;
 					}
@@ -426,7 +452,13 @@ definePageMetadata(
 			}
 
 			> .other {
+				display: flex;
+				align-items: center;
+
 				> button {
+					// 文字の基準線ではなく中央でそろえ、アイコンの上下のずれを防ぐ
+					display: inline-flex;
+					align-items: center;
 					padding: 0.125rem;
 					margin: 0 0.5rem;
 
@@ -445,6 +477,7 @@ definePageMetadata(
 	&.max-width_450px > .main {
 		> .header,
 		> .content,
+		> .dates,
 		> .actions {
 			margin: 1rem;
 		}

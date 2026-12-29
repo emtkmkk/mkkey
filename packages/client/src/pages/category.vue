@@ -6,24 +6,17 @@
 		<MkSpacer :content-max="800">
 			<transition :name="$store.state.animation ? 'fade' : ''" mode="out-in">
 				<div v-if="category" :key="category.id" v-size="{ max: [450] }" class="xcukqgmh">
-					<div class="footer">
-						<div>
-							<i class="ph-alarm ph-bold" />
-							{{ i18n.ts.createdAt }}:
-							<MkTime :time="category.createdAt" mode="detail" />
-						</div>
-						<div v-if="category.createdAt != category.updatedAt">
-							<i class="ph-alarm ph-bold"></i>
-							{{ i18n.ts.updatedAt }}:
-							<MkTime :time="category.updatedAt" mode="detail" />
-						</div>
-					</div>
 					<div class="_block main">
-						<div class="banner">
-							<div class="banner-image">
-								<div class="header">
-									<h1>{{ category.title }}</h1>
-								</div>
+						<header class="header">
+							<img
+								v-if="category.eyeCatchingImage"
+								class="cover"
+								:src="category.eyeCatchingImage.url"
+								:alt="category.eyeCatchingImage.comment ?? ''"
+							/>
+							<div class="shade"></div>
+							<div class="body">
+								<h1>{{ category.title || category.name }}</h1>
 								<div class="menu-actions">
 									<button
 										v-tooltip="i18n.ts.copyUrl"
@@ -49,17 +42,26 @@
 											><i class="ph-pencil ph-bold ph-lg"
 										/></MkA>
 									</template>
-									<MkCategoryFollowButton 
-									:categoryId="category.id" 
-									class="follow-toggle" 
-									:initialValue="followCategories.includes(category.id)"
-								  />
+									<MkCategoryFollowButton
+										:categoryId="category.id"
+										:initialValue="followCategories.includes(category.id)"
+									/>
 								</div>
 							</div>
-						</div>
+						</header>
 						<div class="content">
 							<div>{{ category.summary }}</div>
 							<XCategory :category="category" />
+						</div>
+						<div class="dates">
+							<span
+								>{{ i18n.ts.createdAt }}:
+								<MkTime :time="category.createdAt" mode="detail"
+							/></span>
+							<span v-if="category.createdAt != category.updatedAt"
+								>{{ i18n.ts.updatedAt }}:
+								<MkTime :time="category.updatedAt" mode="detail"
+							/></span>
 						</div>
 						<div class="actions">
 							<div class="other">
@@ -69,7 +71,7 @@
 									class="_button"
 									@click="shareWithNote"
 								>
-									<i class="ph-repeat ph-bold ph-lg ph-fw ph-lg"></i>
+									<i class="ph-repeat ph-bold ph-lg ph-fw"></i>
 								</button>
 								<button
 									v-if="shareAvailable()"
@@ -78,7 +80,7 @@
 									class="_button"
 									@click="share"
 								>
-									<i class="ph-share-network ph-bold ph-lg ph-fw ph-lg"></i>
+									<i class="ph-share-network ph-bold ph-lg ph-fw"></i>
 								</button>
 							</div>
 							<div class="user">
@@ -118,6 +120,16 @@
 </template>
 
 <script lang="ts" setup>
+/**
+ * @packageDocumentation
+ *
+ * ユーザーが作成した絵文字カテゴリの詳細表示。
+ *
+ * @remarks
+ * - 見出しはアイキャッチ画像の上に文字とボタンを載せる。どんな画像でも読めるよう、画像に暗い幕を重ねる
+ *
+ * @public
+ */
 import { computed, watch } from "vue";
 import XCategory from "@/components/MkCategory.vue";
 import MkButton from "@/components/MkButton.vue";
@@ -142,7 +154,6 @@ const props = defineProps<{
 }>();
 
 let category = $ref(null);
-let bgImg = $ref(null);
 let error = $ref(null);
 
 const followCategories = $computed(defaultStore.makeGetterSetter("followCategories"));
@@ -164,7 +175,6 @@ function fetchCategory() {
 	})
 		.then((_category) => {
 			category = _category;
-			bgImg = getBgImg();
 		})
 		.catch((err) => {
 			error = err;
@@ -188,14 +198,6 @@ function downloadCategory() {
 	a.href = href;
 	a.download = `${category.id}.json`;
 	a.click();
-}
-
-function getBgImg(): string {
-	if (category.eyeCatchingImage != null) {
-		return `url(${category.eyeCatchingImage.url})`;
-	} else {
-		return "linear-gradient(to bottom right, #31748f, #9ccfd8)";
-	}
 }
 
 function share() {
@@ -252,64 +254,82 @@ definePageMetadata(
 			margin: 1rem;
 		}
 
-		> .banner {
-			margin: 0rem !important;
+		> .header {
+			position: relative;
+			display: flex;
+			align-items: flex-end;
+			// NB: 高さを固定すると、長いタイトルでボタンがはみ出す
+			min-height: 9.375rem;
+			margin: 0;
+			color: #fff;
+			// 画像が無いときの背景
+			background: linear-gradient(to bottom right, #31748f, #9ccfd8);
 
-			> .banner-image {
-				// TODO: 良い感じのアスペクト比で表示
-				display: block;
+			> .cover,
+			> .shade {
+				position: absolute;
+				inset: 0;
 				width: 100%;
-				height: 9.375rem;
-				background-position: center;
-				background-size: cover;
-				background-image: v-bind("bgImg");
+				height: 100%;
+			}
 
-				> .header {
-					padding: 1rem;
+			> .cover {
+				object-fit: cover;
+			}
 
-					> h1 {
-						margin: 0;
-						color: white;
-						text-shadow: 0 0 0.5rem var(--shadow);
-					}
+			> .shade {
+				// 全体を少し暗くし、文字とボタンが載る下側をさらに暗くする
+				background: linear-gradient(
+					rgba(0, 0, 0, 0.4),
+					rgba(0, 0, 0, 0.6)
+				);
+			}
+
+			> .body {
+				position: relative;
+				min-width: 0;
+				padding: 1rem;
+
+				> h1 {
+					margin: 0 0 0.75rem 0;
+					overflow-wrap: anywhere;
+					text-shadow: 0 0 0.375rem rgba(0, 0, 0, 0.6);
 				}
 
 				> .menu-actions {
-					-webkit-backdrop-filter: var(--blur, blur(8px));
-					backdrop-filter: var(--blur, blur(8px));
-					background: rgba(0, 0, 0, 0.2);
+					display: flex;
+					align-items: center;
+					gap: 0.25rem;
+					width: fit-content;
 					padding: 0.5rem;
 					border-radius: 1.5rem;
-					width: fit-content;
-					position: relative;
-					top: -0.625rem;
-					left: 1rem;
+					background: rgba(0, 0, 0, 0.45);
 
 					> .menu {
-						vertical-align: bottom;
-						height: 1.9375rem;
+						// ボタンとリンクが混ざるため、中央でそろえてアイコンの上下のずれを防ぐ
+						display: inline-flex;
+						align-items: center;
+						justify-content: center;
+						flex-shrink: 0;
 						width: 1.9375rem;
+						height: 1.9375rem;
 						color: #fff;
-						text-shadow: 0 0 0.5rem var(--shadow);
-						font-size: 1rem;
 					}
-
-					> .koudoku {
-						margin-left: 0.25rem;
-						vertical-align: bottom;
-					}
-				}
-
-				> .follow-toggle {
-					position: relative;
-					top: -0.625rem;
-					right: 1rem;
 				}
 			}
 		}
 
 		> .content {
 			padding: 1rem 0;
+		}
+
+		> .dates {
+			display: flex;
+			flex-wrap: wrap;
+			justify-content: flex-end;
+			gap: 0.25rem 1rem;
+			font-size: 0.85em;
+			opacity: 0.75;
 		}
 
 		> .actions {
@@ -334,7 +354,13 @@ definePageMetadata(
 			}
 
 			> .other {
+				display: flex;
+				align-items: center;
+
 				> button {
+					// 文字の基準線ではなく中央でそろえ、アイコンの上下のずれを防ぐ
+					display: inline-flex;
+					align-items: center;
 					padding: 0.125rem;
 					margin: 0 0.5rem;
 
@@ -375,12 +401,6 @@ definePageMetadata(
 				margin-right: 2em;
 			}
 		}
-	}
-
-	> .footer {
-		margin: var(--margin) 0 var(--margin) 0;
-		font-size: 85%;
-		opacity: 0.75;
 	}
 }
 </style>

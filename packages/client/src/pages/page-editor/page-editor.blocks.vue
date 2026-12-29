@@ -56,7 +56,11 @@
 import { defineComponent, defineAsyncComponent, nextTick } from "vue";
 import type { PropType } from "vue";
 import XAddBar from "./page-editor.add-bar.vue";
-import { chooseBlockType, createBlock } from "./page-editor.block-types";
+import {
+	chooseBlockType,
+	createBlock,
+	getInitialName,
+} from "./page-editor.block-types";
 import type { BlockType, EditorBlock } from "./page-editor.block-types";
 import XSection from "./els/page-editor.el.section.vue";
 import XText from "./els/page-editor.el.text.vue";
@@ -164,7 +168,10 @@ export default defineComponent({
 		},
 
 		async addBlock(type: BlockType, index: number) {
-			const block = createBlock(type);
+			const block = createBlock(
+				type,
+				getInitialName(type, (name) => this.hpml.isUsedName(name))
+			);
 			this.insertAt(index, [block]);
 
 			// 追加してすぐ書き始められるよう、最初の入力欄にカーソルを移す
@@ -178,7 +185,7 @@ export default defineComponent({
 		async openInsertMenu(ev: MouseEvent, index: number) {
 			const type = await chooseBlockType(
 				ev.currentTarget as HTMLElement,
-				true,
+				true
 			);
 			if (type) this.addBlock(type, index);
 		},

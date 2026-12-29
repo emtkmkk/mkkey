@@ -1,10 +1,9 @@
 <template>
-	<XContainer :draggable="true" @remove="() => $emit('remove')">
-		<template #header
-			><i class="ph-align-left ph-bold ph-lg"></i>
-			{{ i18n.ts._pages.blocks.textarea }}</template
-		>
-
+	<XContainer
+		type="textarea"
+		:draggable="true"
+		@remove="() => $emit('remove')"
+	>
 		<section class="ihymsbbe">
 			<textarea v-model="value.text"></textarea>
 		</section>

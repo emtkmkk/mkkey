@@ -13,7 +13,14 @@
 			></div>
 			<article>
 				<header>
-					<h1 :title="page.title">{{ page.title }}</h1>
+					<h1 :title="page.title">
+						<i
+							v-if="page.isPublic === false"
+							v-tooltip="i18n.ts._pages.notPublic"
+							class="ph-lock ph-bold"
+						></i>
+						{{ page.title || page.name }}
+					</h1>
 				</header>
 				<p v-if="page.summary" :title="page.summary">
 					{{
@@ -25,7 +32,13 @@
 				<footer>
 					<img
 						class="icon"
-						:src="defaultStore.state.hiddenIconUserIds?.includes(page.user.id) ? `${config.url}/avatar-alt/@${acct(page.user)}` : page.user.avatarUrl"
+						:src="
+							defaultStore.state.hiddenIconUserIds?.includes(
+								page.user.id
+							)
+								? `${config.url}/avatar-alt/@${acct(page.user)}`
+								: page.user.avatarUrl
+						"
 						aria-label="none"
 					/>
 					<p>{{ userName(page.user) }}</p>
@@ -41,6 +54,7 @@ import { ui } from "@/config";
 import { defaultStore } from "@/store";
 import { acct } from "@/filters/user";
 import * as config from "@/config";
+import { i18n } from "@/i18n";
 
 defineProps<{
 	page: any;
@@ -137,7 +151,7 @@ defineProps<{
 	}
 
 	@media (max-width: 34.375rem) {
-		font-size: 0.75rem;
+		font-size: 0.875rem;
 
 		> .thumbnail {
 			height: 5rem;
@@ -145,31 +159,6 @@ defineProps<{
 
 		> article {
 			padding: 0.75rem;
-		}
-	}
-
-	@media (max-width: 31.25rem) {
-		font-size: 0.625rem;
-
-		> .thumbnail {
-			height: 4.375rem;
-		}
-
-		> article {
-			padding: 0.5rem;
-
-			> header {
-				margin-bottom: 0.25rem;
-			}
-
-			> footer {
-				margin-top: 0.25rem;
-
-				> img {
-					width: 0.75rem;
-					height: 0.75rem;
-				}
-			}
 		}
 	}
 }

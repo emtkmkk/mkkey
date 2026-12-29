@@ -1,12 +1,11 @@
 <template>
-	<XContainer :draggable="true" @remove="() => $emit('remove')">
-		<template #header
-			><i class="ph-question ph-bold ph-lg"></i>
-			{{ i18n.ts._pages.blocks.if }}</template
-		>
-
-		<section class="romcojzs">
-			<MkSelect v-model="value.var" :disabled="readonly">
+	<XContainer type="if" :draggable="true" @remove="() => $emit('remove')">
+		<section class="_formRoot page-editor-form">
+			<MkSelect
+				class="_formBlock"
+				v-model="value.var"
+				:disabled="readonly"
+			>
 				<template #label>{{
 					i18n.ts._pages.blocks._if.variable
 				}}</template>
@@ -67,9 +66,3 @@ defineProps<{
 	hpml: any;
 }>();
 </script>
-
-<style lang="scss" scoped>
-.romcojzs {
-	padding: 0 1rem 1rem 1rem;
-}
-</style>

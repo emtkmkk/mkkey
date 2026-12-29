@@ -1,22 +1,17 @@
 <template>
-	<XContainer :draggable="true" @remove="() => $emit('remove')">
-		<template #header
-			><i class="ph-lightning ph-bold ph-lg"></i>
-			{{ i18n.ts._pages.blocks.button }}</template
-		>
-
-		<section class="xfhsjczc">
-			<MkInput v-model="value.text"
+	<XContainer type="button" :draggable="true" @remove="() => $emit('remove')">
+		<section class="_formRoot page-editor-form">
+			<MkInput class="_formBlock" v-model="value.text"
 				><template #label>{{
 					i18n.ts._pages.blocks._button.text
 				}}</template></MkInput
 			>
-			<MkSwitch v-model="value.primary"
+			<MkSwitch class="_formBlock" v-model="value.primary"
 				><span>{{
 					i18n.ts._pages.blocks._button.colored
 				}}</span></MkSwitch
 			>
-			<MkSelect v-model="value.action">
+			<MkSelect class="_formBlock" v-model="value.action">
 				<template #label>{{
 					i18n.ts._pages.blocks._button.action
 				}}</template>
@@ -34,24 +29,24 @@
 				</option>
 			</MkSelect>
 			<template v-if="value.action === 'dialog'">
-				<MkInput v-model="value.content"
+				<MkInput class="_formBlock" v-model="value.content"
 					><template #label>{{
 						i18n.ts._pages.blocks._button._action._dialog.content
 					}}</template></MkInput
 				>
 			</template>
 			<template v-else-if="value.action === 'pushEvent'">
-				<MkInput v-model="value.event"
+				<MkInput class="_formBlock" v-model="value.event"
 					><template #label>{{
 						i18n.ts._pages.blocks._button._action._pushEvent.event
 					}}</template></MkInput
 				>
-				<MkInput v-model="value.message"
+				<MkInput class="_formBlock" v-model="value.message"
 					><template #label>{{
 						i18n.ts._pages.blocks._button._action._pushEvent.message
 					}}</template></MkInput
 				>
-				<MkSelect v-model="value.var">
+				<MkSelect class="_formBlock" v-model="value.var">
 					<template #label>{{
 						i18n.ts._pages.blocks._button._action._pushEvent
 							.variable
@@ -84,7 +79,7 @@
 				</MkSelect>
 			</template>
 			<template v-else-if="value.action === 'callAiScript'">
-				<MkInput v-model="value.fn"
+				<MkInput class="_formBlock" v-model="value.fn"
 					><template #label>{{
 						i18n.ts._pages.blocks._button._action._callAiScript
 							.functionName
@@ -122,9 +117,3 @@ withDefaults(
 	}
 );
 </script>
-
-<style lang="scss" scoped>
-.xfhsjczc {
-	padding: 0 1rem 0 1rem;
-}
-</style>

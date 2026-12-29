@@ -1,9 +1,5 @@
 <template>
-	<XContainer :draggable="true" @remove="() => $emit('remove')">
-		<template #header
-			><i class="ph-image ph-bold ph-lg"></i>
-			{{ i18n.ts._pages.blocks.image }}</template
-		>
+	<XContainer type="image" :draggable="true" @remove="() => $emit('remove')">
 		<template #func>
 			<button
 				v-if="file"
@@ -123,7 +119,7 @@ function setImages(images: DriveFile[]) {
 	if (rest.length > 0) {
 		emit(
 			"insert-after",
-			rest.map((image) => createBlock("image", { fileId: image.id })),
+			rest.map((image) => createBlock("image", { fileId: image.id }))
 		);
 	}
 }

@@ -1,29 +1,31 @@
 <template>
-	<XContainer :draggable="true" @remove="() => $emit('remove')">
-		<template #header
-			><i class="ph-lightning ph-bold ph-lg"></i>
-			{{ i18n.ts._pages.blocks.radioButton }}</template
-		>
-
-		<section style="padding: 0 1rem 1rem 1rem">
-			<MkInput v-model="value.name"
+	<XContainer
+		type="radioButton"
+		:draggable="true"
+		@remove="() => $emit('remove')"
+	>
+		<section class="_formRoot page-editor-form">
+			<MkInput class="_formBlock" v-model="value.name"
 				><template #prefix
 					><i class="ph-magic-wand ph-bold ph-lg"></i></template
 				><template #label>{{
 					i18n.ts._pages.blocks._radioButton.name
+				}}</template
+				><template #caption>{{
+					i18n.ts._pages.variableNameHint
 				}}</template></MkInput
 			>
-			<MkInput v-model="value.title"
+			<MkInput class="_formBlock" v-model="value.title"
 				><template #label>{{
 					i18n.ts._pages.blocks._radioButton.title
 				}}</template></MkInput
 			>
-			<MkTextarea v-model="values"
+			<MkTextarea class="_formBlock" v-model="values"
 				><template #label>{{
 					i18n.ts._pages.blocks._radioButton.values
 				}}</template></MkTextarea
 			>
-			<MkInput v-model="value.default"
+			<MkInput class="_formBlock" v-model="value.default"
 				><template #label>{{
 					i18n.ts._pages.blocks._radioButton.default
 				}}</template></MkInput

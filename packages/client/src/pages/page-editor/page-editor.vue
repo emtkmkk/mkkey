@@ -88,13 +88,17 @@
 				/>
 			</div>
 
-			<div v-if="tab === 'settings'">
-				<div class="_formRoot">
+			<div v-if="tab === 'settings'" class="_formRoot">
+				<FormSection>
+					<template #label>{{
+						i18n.ts._pages._settings.basic
+					}}</template>
 					<!-- Play モードには本文タブが無いので、タイトルをここで編集する -->
 					<MkInput
 						v-if="isPlayMode"
 						v-model="title"
 						class="_formBlock"
+						maxlength="256"
 						:readonly="readonly"
 					>
 						<template #label>{{ i18n.ts._pages.title }}</template>
@@ -104,18 +108,26 @@
 						v-model="isPublic"
 						class="_formBlock"
 						:disabled="readonly"
-						>{{ i18n.ts.public }}</MkSwitch
 					>
+						{{ i18n.ts.public }}
+						<template #caption>{{
+							i18n.ts._pages._settings.publicDescription
+						}}</template>
+					</MkSwitch>
 
 					<MkInput
 						v-model="name"
 						class="_formBlock"
 						:readonly="readonly"
 					>
-						<template #prefix
-							>{{ url }}/@{{ author.username }}/pages/</template
-						>
 						<template #label>{{ i18n.ts._pages.url }}</template>
+						<template #caption
+							><span class="pageUrl"
+								>{{ url }}/@{{ author.username }}/pages/{{
+									name
+								}}</span
+							></template
+						>
 					</MkInput>
 
 					<MkInput
@@ -128,28 +140,45 @@
 							i18n.ts._pages.summaryDescription
 						}}</template>
 					</MkInput>
+				</FormSection>
 
+				<FormSection>
+					<template #label>{{
+						i18n.ts._pages._settings.look
+					}}</template>
 					<div class="eyeCatch _formBlock">
-						<MkButton
-							v-if="eyeCatchingImageId == null && !readonly"
-							@click="setEyeCatchingImage"
-							><i class="ph-image ph-bold ph-lg"></i>
-							{{ i18n.ts._pages.eyeCatchingImageSet }}</MkButton
-						>
-						<div v-else-if="eyeCatchingImage">
-							<img
-								:src="eyeCatchingImage.url"
-								:alt="eyeCatchingImage.name"
-								style="max-width: 100%"
-							/>
+						<div class="label">
+							{{ i18n.ts._pages._settings.eyeCatch }}
+						</div>
+						<img
+							v-if="eyeCatchingImage"
+							:src="eyeCatchingImage.url"
+							:alt="
+								eyeCatchingImage.comment ??
+								eyeCatchingImage.name
+							"
+						/>
+						<div v-if="!readonly" class="buttons">
+							<MkButton inline @click="setEyeCatchingImage"
+								><i class="ph-image ph-bold ph-lg"></i>
+								{{
+									eyeCatchingImageId
+										? i18n.ts._pages.changeImage
+										: i18n.ts._pages.eyeCatchingImageSet
+								}}</MkButton
+							>
 							<MkButton
-								v-if="!readonly"
+								v-if="eyeCatchingImageId"
+								inline
 								@click="removeEyeCatchingImage()"
 								><i class="ph-trash ph-bold ph-lg"></i>
 								{{
 									i18n.ts._pages.eyeCatchingImageRemove
 								}}</MkButton
 							>
+						</div>
+						<div class="caption">
+							{{ i18n.ts._pages._settings.eyeCatchDescription }}
 						</div>
 					</div>
 
@@ -160,11 +189,11 @@
 						:disabled="readonly"
 					>
 						<template #label>{{ i18n.ts._pages.font }}</template>
-						<option value="serif">
-							{{ i18n.ts._pages.fontSerif }}
-						</option>
 						<option value="sans-serif">
 							{{ i18n.ts._pages.fontSansSerif }}
+						</option>
+						<option value="serif">
+							{{ i18n.ts._pages.fontSerif }}
 						</option>
 					</MkSelect>
 
@@ -174,7 +203,12 @@
 						:disabled="readonly"
 						>{{ i18n.ts._pages.alignCenter }}</MkSwitch
 					>
+				</FormSection>
 
+				<FormSection>
+					<template #label>{{
+						i18n.ts._pages._kinds.dynamic
+					}}</template>
 					<MkSwitch
 						class="_formBlock"
 						:model-value="showAdvanced"
@@ -183,7 +217,9 @@
 					>
 						{{ i18n.ts._pages.advanced }}
 						<template #caption>{{
-							i18n.ts._pages.advancedDescription
+							usesAdvanced
+								? i18n.ts._pages._settings.advancedInUse
+								: i18n.ts._pages.advancedDescription
 						}}</template>
 					</MkSwitch>
 
@@ -199,7 +235,7 @@
 							i18n.ts._pages.playMode.enableDescription
 						}}</template>
 					</MkSwitch>
-				</div>
+				</FormSection>
 			</div>
 
 			<div v-else-if="previewPage" class="preview _panel">
@@ -209,6 +245,9 @@
 
 			<div v-else-if="tab === 'variables'">
 				<div class="qmuvgica">
+					<p class="hint">
+						{{ i18n.ts._pages.variablesDescription }}
+					</p>
 					<XDraggable
 						v-show="variables.length > 0"
 						v-model="variables"
@@ -238,14 +277,18 @@
 						v-if="!readonly"
 						class="add"
 						@click="addVariable()"
-						><i class="ph-plus ph-bold ph-lg"></i
-					></MkButton>
+						><i class="ph-plus ph-bold ph-lg"></i>
+						{{ i18n.ts._pages.addVariable }}</MkButton
+					>
 				</div>
 			</div>
 
 			<div v-else-if="tab === 'script'">
 				<div class="play-script-editor">
-					<div v-if="!readonly && isPlayMode" class="play-mode-actions _gap">
+					<div
+						v-if="!readonly && isPlayMode"
+						class="play-mode-actions _gap"
+					>
 						<MkButton inline @click="insertPlayPreset()">
 							<i class="ph-code ph-bold ph-lg"></i>
 							{{ i18n.ts._pages.playMode.insertPreset }}
@@ -258,7 +301,14 @@
 					<p v-if="isPlayMode" class="play-mode-hint">
 						{{ i18n.ts._pages.playMode.hint }}
 					</p>
-					<MkTextarea v-model="script" class="_code" :readonly="readonly" />
+					<MkTextarea
+						v-model="script"
+						class="script"
+						code
+						tall
+						:spellcheck="false"
+						:readonly="readonly"
+					/>
 					<div
 						v-if="isPlayMode && previewRoot"
 						class="play-preview _panel _gap"
@@ -333,6 +383,7 @@ import MkButton from "@/components/MkButton.vue";
 import MkSelect from "@/components/form/select.vue";
 import MkSwitch from "@/components/form/switch.vue";
 import MkInput from "@/components/form/input.vue";
+import FormSection from "@/components/form/section.vue";
 import MkAsUi from "@/components/MkAsUi.vue";
 import { blockDefs } from "@/scripts/hpml/index";
 import { HpmlTypeChecker } from "@/scripts/hpml/type-checker";
@@ -386,9 +437,7 @@ const isPlayMode = $computed(() => isPagePlayMode({ content, script }));
 //#region ページの種類
 
 /** 種類を選んでいる途中か。既存のページを開いたときは選ばない。 */
-let choosingKind = $ref(
-	props.initPageId == null && props.initPageName == null,
-);
+let choosingKind = $ref(props.initPageId == null && props.initPageName == null);
 
 let advancedEnabled = $ref(false);
 
@@ -397,15 +446,15 @@ const usesAdvanced = $computed(
 	() =>
 		variables.length > 0 ||
 		(script ?? "").trim() !== "" ||
-		hasDynamicBlock(content),
+		hasDynamicBlock(content)
 );
 
 const showAdvanced = $computed(
-	() => readonly || advancedEnabled || usesAdvanced,
+	() => readonly || advancedEnabled || usesAdvanced
 );
 provide(
 	showAdvancedKey,
-	computed(() => showAdvanced),
+	computed(() => showAdvanced)
 );
 
 /** 選んだ種類に合わせて、編集画面の最初の状態を整える */
@@ -437,7 +486,7 @@ const previewPage = $computed(() =>
 				user: author,
 				attachedFiles: Array.from(pageFiles.values()),
 		  }
-		: null,
+		: null
 );
 
 /**
@@ -555,7 +604,10 @@ async function previewPlayScript() {
 	}
 }
 
-provide("readonly", computed(() => readonly));
+provide(
+	"readonly",
+	computed(() => readonly)
+);
 provide("getScriptBlockList", getScriptBlockList);
 
 watch($$(eyeCatchingImageId), async () => {
@@ -648,7 +700,7 @@ watch(
 		if (savedJson == null || readonly) return;
 		cancelDraftTimer();
 		draftTimer = window.setTimeout(writeDraft, DRAFT_SAVE_DELAY_MS);
-	},
+	}
 );
 
 /** 前回の書きかけがあれば、復元の案内を出す */
@@ -744,6 +796,16 @@ function save() {
 	}
 
 	const options = getSaveOptions();
+	// URL の区切りに使われる文字が入ると、保存できても開けないページになる
+	if (options.name === "" || /[\/?#%\\]/.test(options.name)) {
+		tab = "settings";
+		os.alert({
+			type: "error",
+			title: i18n.ts._pages.invalidNameTitle,
+			text: i18n.ts._pages.invalidNameText,
+		});
+		return;
+	}
 	const sentJson = JSON.stringify(options);
 
 	const onError = (err) => {
@@ -860,7 +922,7 @@ function openPageMenu(ev: MouseEvent) {
 				action: del,
 			},
 		],
-		(ev.currentTarget ?? ev.target) as HTMLElement,
+		(ev.currentTarget ?? ev.target) as HTMLElement
 	);
 }
 
@@ -870,7 +932,8 @@ async function addVariable() {
 	});
 	if (canceled) return;
 
-	name = name.trim();
+	name = name?.trim();
+	if (!name) return;
 
 	if (hpml.isUsedName(name)) {
 		os.alert({
@@ -967,6 +1030,8 @@ async function init() {
 		page = await os.api("pages/show", {
 			pageId: props.initPageId,
 		});
+		// 他の人のページは保存できないので、最初から閲覧専用で開く
+		readonly = page.userId !== $i?.id;
 	} else if (props.initPageName && props.initUser) {
 		page = await os.api("pages/show", {
 			name: props.initPageName,
@@ -1014,12 +1079,10 @@ const headerActions = $computed(() =>
 					text: i18n.ts.save,
 					handler: save,
 				},
-		  ],
+		  ]
 );
 
-const headerTabs = $computed(() =>
-	choosingKind ? [] : getTabs(),
-);
+const headerTabs = $computed(() => (choosingKind ? [] : getTabs()));
 
 const getTabs = () => [
 	...(isPlayMode
@@ -1135,8 +1198,43 @@ definePageMetadata(
 	}
 }
 
+.pageUrl {
+	overflow-wrap: anywhere;
+}
+
+.eyeCatch {
+	> .label {
+		padding-bottom: 0.5rem;
+		font-size: 0.85em;
+	}
+
+	> img {
+		display: block;
+		max-width: 100%;
+		max-height: 20rem;
+		margin-bottom: 0.5rem;
+		border-radius: 0.5rem;
+	}
+
+	> .buttons {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+	}
+
+	> .caption {
+		padding-top: 0.5rem;
+		font-size: 0.85em;
+		color: var(--fgTransparentWeak);
+	}
+}
+
 .qmuvgica {
-	padding: 1rem;
+	> .hint {
+		margin: 0 0 1rem 0;
+		font-size: 0.875rem;
+		opacity: 0.8;
+	}
 
 	> .variables {
 		margin-bottom: 1rem;
@@ -1148,6 +1246,11 @@ definePageMetadata(
 }
 
 .play-script-editor {
+	// 長いスクリプトを、狭い枠の中でスクロールせずに書けるようにする
+	> .script ::v-deep(textarea) {
+		min-height: 60vh;
+	}
+
 	> .play-mode-actions {
 		display: flex;
 		flex-wrap: wrap;

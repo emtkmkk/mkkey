@@ -50,7 +50,7 @@ const showAdvanced = inject(showAdvancedKey, ref(false));
 const types = computed(() =>
 	showAdvanced.value
 		? [...articleBlockTypes, ...dynamicBlockTypes]
-		: articleBlockTypes,
+		: articleBlockTypes
 );
 
 async function openOthers(ev: MouseEvent) {
@@ -61,16 +61,16 @@ async function openOthers(ev: MouseEvent) {
 
 <style lang="scss" scoped>
 .page-editor-add-bar {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 0.5rem;
+	// 数が増えて折り返しても、ボタンの幅と位置が揃うようにする
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr));
+	gap: 0.25rem;
 	padding: 0.5rem;
 	border: dashed 0.125rem var(--divider);
 	border-radius: 0.5rem;
 
 	> button {
 		display: flex;
-		flex: 1 1 5rem;
 		flex-direction: column;
 		align-items: center;
 		gap: 0.25rem;

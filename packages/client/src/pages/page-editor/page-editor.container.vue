@@ -1,7 +1,14 @@
 <template>
 	<div class="cpjygsrt" :class="{ error: error != null, warn: warn != null }">
 		<header>
-			<div class="title"><slot name="header"></slot></div>
+			<div class="title">
+				<slot name="header"
+					><template v-if="type"
+						><i :class="getBlockIcon(type)"></i>
+						{{ getBlockLabel(type) }}</template
+					></slot
+				>
+			</div>
 			<div class="buttons">
 				<slot v-if="!isReadonly" name="func"></slot>
 				<button
@@ -11,7 +18,10 @@
 				>
 					<i class="ph-trash ph-bold ph-lg"></i>
 				</button>
-				<div v-if="draggable && !isReadonly" class="drag-handle _button">
+				<div
+					v-if="draggable && !isReadonly"
+					class="drag-handle _button"
+				>
 					<i class="ph-dots-six-vertical ph-bold ph-lg"></i>
 				</div>
 				<button class="_button" @click="toggleContent(!showBody)">
@@ -40,11 +50,7 @@
 				})
 			}}
 		</p>
-		<div
-			v-show="showBody"
-			class="body"
-			:class="{ readonly: isReadonly }"
-		>
+		<div v-show="showBody" class="body" :class="{ readonly: isReadonly }">
 			<slot></slot>
 		</div>
 	</div>
@@ -59,6 +65,9 @@
  * @internal
  */
 import { defineComponent, inject } from "vue";
+import type { PropType } from "vue";
+import { getBlockIcon, getBlockLabel } from "./page-editor.block-types";
+import type { BlockType } from "./page-editor.block-types";
 import { i18n } from "@/i18n";
 
 export default defineComponent({
@@ -68,6 +77,11 @@ export default defineComponent({
 		return { isReadonly };
 	},
 	props: {
+		/** ブロックの種類。見出しの名前とアイコンに使う。変数の編集欄では指定しない。 */
+		type: {
+			type: String as PropType<BlockType>,
+			required: false,
+		},
 		expanded: {
 			type: Boolean,
 			default: true,
@@ -93,6 +107,8 @@ export default defineComponent({
 	data() {
 		return {
 			showBody: this.expanded,
+			getBlockIcon,
+			getBlockLabel,
 			i18n,
 		};
 	},
@@ -190,6 +206,10 @@ export default defineComponent({
 		&.readonly {
 			pointer-events: none;
 			user-select: text;
+		}
+
+		::v-deep(.page-editor-form) {
+			padding: 0.25rem 1rem 1.25rem 1rem;
 		}
 
 		::v-deep(.juejbjww),

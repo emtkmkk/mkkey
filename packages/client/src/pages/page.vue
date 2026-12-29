@@ -17,73 +17,68 @@
 					v-size="{ max: [450] }"
 					class="xcukqgmh"
 				>
-					<div class="footer">
-						<div>
-							<i class="ph-alarm ph-bold" />
-							{{ i18n.ts.createdAt }}:
-							<MkTime :time="page.createdAt" mode="detail" />
-						</div>
-						<div v-if="page.createdAt != page.updatedAt">
-							<i class="ph-alarm ph-bold"></i>
-							{{ i18n.ts.updatedAt }}:
-							<MkTime :time="page.updatedAt" mode="detail" />
-						</div>
-					</div>
 					<div class="_block main">
-						<div class="banner">
-							<div class="banner-image">
-								<div class="header">
-									<h1>{{ page.title }}</h1>
-								</div>
-								<div class="menu-actions">
-									<button
-										v-tooltip="i18n.ts.copyUrl"
-										@click="copyUrl"
-										class="menu _button"
-									>
-										<i
-											class="ph-link-simple ph-bold ph-lg"
-										/>
-									</button>
-									<MkA
-										v-tooltip="i18n.ts._pages.viewSource"
-										:to="`/@${username}/pages/${pageName}/view-source`"
-										class="menu _button"
-										><i class="ph-code ph-bold ph-lg"
-									/></MkA>
-									<template
-										v-if="$i && $i.id === page.userId"
-									>
-										<MkA
-											v-tooltip="i18n.ts._pages.editPage"
-											class="menu _button"
-											:to="`/pages/edit/${page.id}`"
-											><i class="ph-pencil ph-bold ph-lg"
-										/></MkA>
-										<button
-											v-if="$i.pinnedPageId === page.id"
-											v-tooltip="i18n.ts.unpin"
-											class="menu _button"
-											@click="pin(false)"
-										>
-											<i
-												class="ph-push-pin-slash ph-bold ph-lg"
-											/>
-										</button>
-										<button
-											v-else
-											v-tooltip="i18n.ts.pin"
-											class="menu _button"
-											@click="pin(true)"
-										>
-											<i
-												class="ph-push-pin ph-bold ph-lg"
-											/>
-										</button>
-									</template>
-								</div>
+						<img
+							v-if="page.eyeCatchingImage"
+							class="eyeCatch"
+							:src="page.eyeCatchingImage.url"
+							:alt="page.eyeCatchingImage.comment ?? ''"
+						/>
+						<header class="header">
+							<h1>{{ page.title || page.name }}</h1>
+							<div class="info">
+								<MkA
+									class="author"
+									:to="`/@${page.user.username}`"
+								>
+									<MkAvatar
+										:user="page.user"
+										class="avatar"
+										disable-link
+									/>
+									<MkUserName :user="page.user" />
+								</MkA>
+								<span
+									><MkTime
+										:time="page.createdAt"
+										mode="detail"
+								/></span>
+								<span v-if="page.createdAt != page.updatedAt">
+									{{ i18n.ts.updatedAt }}:
+									<MkTime :time="page.updatedAt" />
+								</span>
+								<span v-if="!page.isPublic">
+									<i class="ph-lock ph-bold"></i>
+									{{ i18n.ts._pages.notPublic }}
+								</span>
 							</div>
-						</div>
+							<div class="menu">
+								<MkButton
+									v-if="isMine"
+									inline
+									link
+									:to="`/pages/edit/${page.id}`"
+									><i class="ph-pencil ph-bold ph-lg"></i>
+									{{ i18n.ts.edit }}</MkButton
+								>
+								<MkFollowButton
+									v-if="!isMine"
+									:user="page.user"
+									:inline="true"
+									:transparent="false"
+									:full="true"
+									is-following-hidden
+								/>
+								<MkButton
+									v-tooltip="i18n.ts.menu"
+									inline
+									class="more"
+									:aria-label="i18n.ts.menu"
+									@click="openMenu"
+									><i class="ph-dots-three ph-bold ph-lg"></i
+								></MkButton>
+							</div>
+						</header>
 						<div class="content">
 							<XPage :page="page" />
 						</div>
@@ -138,34 +133,7 @@
 									></i>
 								</button>
 							</div>
-							<div class="user">
-								<MkAvatar :user="page.user" class="avatar" />
-								<div class="name">
-									<MkUserName
-										:user="page.user"
-										style="display: block"
-									/>
-									<MkAcct :user="page.user" />
-								</div>
-								<MkFollowButton
-									v-if="!$i || $i.id != page.user.id"
-									:user="page.user"
-									:inline="true"
-									:transparent="false"
-									:full="true"
-									class="koudoku"
-									is-following-hidden
-								/>
-							</div>
 						</div>
-						<!-- <div class="links">
-						<MkA :to="`/@${username}/pages/${pageName}/view-source`" class="link">{{ i18n.ts._pages.viewSource }}</MkA>
-						<template v-if="$i && $i.id === page.userId">
-							<MkA :to="`/pages/edit/${page.id}`" class="link">{{ i18n.ts._pages.editThisPage }}</MkA>
-							<button v-if="$i.pinnedPageId === page.id" class="link _textButton" @click="pin(false)">{{ i18n.ts.unpin }}</button>
-							<button v-else class="link _textButton" @click="pin(true)">{{ i18n.ts.pin }}</button>
-						</template>
-					</div> -->
 					</div>
 					<MkAd :prefer="['inline', 'inline-big']" />
 					<MkContainer
@@ -213,6 +181,8 @@ import { computed, watch } from "vue";
 import XPage from "@/components/page/page.vue";
 import MkButton from "@/components/MkButton.vue";
 import * as os from "@/os";
+import { $i } from "@/account";
+import { pleaseLogin } from "@/scripts/please-login";
 import { url } from "@/config";
 import MkFollowButton from "@/components/MkFollowButton.vue";
 import MkContainer from "@/components/MkContainer.vue";
@@ -229,7 +199,6 @@ const props = defineProps<{
 }>();
 
 let page = $ref(null);
-let bgImg = $ref(null);
 let error = $ref(null);
 const otherPostsPagination = {
 	endpoint: "users/pages" as const,
@@ -238,17 +207,18 @@ const otherPostsPagination = {
 		userId: page.user.id,
 	})),
 };
+const isMine = $computed(() => $i != null && $i.id === page?.userId);
 const path = $computed(() => `${props.username}/${props.pageName}`);
 
 function fetchPage() {
 	page = null;
+	error = null;
 	os.api("pages/show", {
 		name: props.pageName,
 		username: props.username,
 	})
 		.then((_page) => {
 			page = _page;
-			bgImg = getBgImg();
 		})
 		.catch((err) => {
 			error = err;
@@ -260,12 +230,34 @@ function copyUrl() {
 	os.success();
 }
 
-function getBgImg(): string {
-	if (page.eyeCatchingImage != null) {
-		return `url(${page.eyeCatchingImage.url})`;
-	} else {
-		return "linear-gradient(to bottom right, #31748f, #9ccfd8)";
-	}
+/** リンクのコピーやピン留めなど、よく使う操作以外をまとめたメニューを開く */
+function openMenu(ev: MouseEvent) {
+	const pinned = $i?.pinnedPageId === page.id;
+	os.popupMenu(
+		[
+			{
+				text: i18n.ts.copyUrl,
+				icon: "ph-link-simple ph-bold ph-lg",
+				action: copyUrl,
+			},
+			{
+				type: "link",
+				text: i18n.ts._pages.viewSource,
+				icon: "ph-code ph-bold ph-lg",
+				to: `/@${props.username}/pages/${props.pageName}/view-source`,
+			},
+			isMine
+				? {
+						text: pinned ? i18n.ts.unpin : i18n.ts.pin,
+						icon: `${
+							pinned ? "ph-push-pin-slash" : "ph-push-pin"
+						} ph-bold ph-lg`,
+						action: () => pin(!pinned),
+				  }
+				: undefined,
+		],
+		(ev.currentTarget ?? ev.target) as HTMLElement
+	);
 }
 
 function share() {
@@ -286,7 +278,9 @@ function shareWithNote() {
 }
 
 function like() {
-	os.api("pages/like", {
+	pleaseLogin(`/@${props.username}/pages/${props.pageName}`);
+	if ($i == null) return;
+	os.apiWithDialog("pages/like", {
 		pageId: page.id,
 	}).then(() => {
 		page.isLiked = true;
@@ -295,7 +289,7 @@ function like() {
 }
 
 async function unlike() {
-	os.api("pages/unlike", {
+	os.apiWithDialog("pages/unlike", {
 		pageId: page.id,
 	}).then(() => {
 		page.isLiked = false;
@@ -344,78 +338,77 @@ definePageMetadata(
 
 .xcukqgmh {
 	> .main {
+		// 先頭と末尾の要素の余白が、カードの外へはみ出さないようにする
+		display: flow-root;
 		> * {
 			margin: 1rem;
 		}
 
-		> .banner {
-			margin: 0rem !important;
+		> .eyeCatch {
+			display: block;
+			width: 100%;
+			max-height: 25rem;
+			margin: 0;
+			object-fit: cover;
+		}
 
-			> .banner-image {
-				// TODO: 良い感じのアスペクト比で表示
-				display: block;
-				width: 100%;
-				height: 9.375rem;
-				background-position: center;
-				background-size: cover;
-				background-image: v-bind("bgImg");
+		> .header {
+			margin: 1.5rem;
 
-				> .header {
-					padding: 1rem;
+			> h1 {
+				margin: 0 0 0.75rem 0;
+				font-size: 1.6em;
+				overflow-wrap: anywhere;
+			}
 
-					> h1 {
-						margin: 0;
-						color: white;
-						text-shadow: 0 0 0.5rem var(--shadow);
-					}
+			> .info {
+				display: flex;
+				flex-wrap: wrap;
+				align-items: center;
+				gap: 0.25rem 1rem;
+				font-size: 0.85em;
+
+				> span {
+					opacity: 0.75;
 				}
 
-				> .menu-actions {
+				> .author {
 					display: flex;
 					align-items: center;
-					gap: 0.25rem;
-					-webkit-backdrop-filter: var(--blur, blur(8px));
-					backdrop-filter: var(--blur, blur(8px));
-					background: rgba(0, 0, 0, 0.2);
-					padding: 0.5rem;
-					border-radius: 1.5rem;
-					width: fit-content;
-					position: relative;
-					top: -0.625rem;
-					left: 1rem;
+					gap: 0.5rem;
+					min-width: 0;
 
-					> .menu {
-						display: inline-flex;
-						align-items: center;
-						justify-content: center;
-						flex-shrink: 0;
-						height: 1.9375rem;
-						width: 1.9375rem;
-						color: #fff;
-						text-shadow: 0 0 0.5rem var(--shadow);
-						font-size: 1rem;
-
-						> i {
-							line-height: 1;
-						}
+					> .avatar {
+						width: 1.75rem;
+						height: 1.75rem;
 					}
+				}
+			}
 
-					> .koudoku {
-						margin-left: 0.25rem;
-					}
+			> .menu {
+				display: flex;
+				flex-wrap: wrap;
+				align-items: center;
+				gap: 0.5rem;
+				margin-top: 1rem;
+
+				> .more {
+					min-width: 0;
 				}
 			}
 		}
 
 		> .content {
-			padding: 1rem 0;
+			margin: 1.5rem;
 		}
 
 		> .actions {
 			display: flex;
+			flex-wrap: wrap;
 			align-items: center;
-			margin-top: 1rem;
-			padding: 1rem 0;
+			gap: 0.5rem;
+			margin: 1.5rem;
+			padding: 1rem 0 0 0;
 			border-top: solid 0.03125rem var(--divider);
 
 			> .like {
@@ -442,44 +435,19 @@ definePageMetadata(
 					}
 				}
 			}
-
-			> .user {
-				margin-left: auto;
-				display: flex;
-				align-items: center;
-
-				> .avatar {
-					width: 2.5rem;
-					height: 2.5rem;
-				}
-
-				> .name {
-					margin: 0 0 0 0.75rem;
-					font-size: 90%;
-				}
-
-				> .koudoku {
-					margin-left: auto;
-					margin: 1rem;
-				}
-			}
-		}
-
-		> .links {
-			margin-top: 1rem;
-			padding: 0.875rem 0;
-			border-top: solid 0.03125rem var(--divider);
-
-			> .link {
-				margin-right: 2em;
-			}
 		}
 	}
 
-	> .footer {
-		margin: var(--margin) 0 var(--margin) 0;
-		font-size: 85%;
-		opacity: 0.75;
+	> .other {
+		margin-top: var(--margin);
+	}
+
+	&.max-width_450px > .main {
+		> .header,
+		> .content,
+		> .actions {
+			margin: 1rem;
+		}
 	}
 }
 </style>

@@ -1,10 +1,9 @@
 <template>
-	<XContainer :draggable="true" @remove="() => $emit('remove')">
-		<template #header
-			><i class="ph-text-h ph-bold ph-lg"></i>
-			{{ i18n.ts._pages.blocks.section }}</template
-		>
-
+	<XContainer
+		type="section"
+		:draggable="true"
+		@remove="() => $emit('remove')"
+	>
 		<section class="ilrvjyvi">
 			<input
 				v-model="value.title"

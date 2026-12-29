@@ -1,24 +1,22 @@
 <template>
-	<XContainer :draggable="true" @remove="() => $emit('remove')">
-		<template #header
-			><i class="ph-lightning ph-bold ph-lg"></i>
-			{{ i18n.ts._pages.blocks.switch }}</template
-		>
-
-		<section class="kjuadyyj">
-			<MkInput v-model="value.name"
+	<XContainer type="switch" :draggable="true" @remove="() => $emit('remove')">
+		<section class="_formRoot page-editor-form">
+			<MkInput class="_formBlock" v-model="value.name"
 				><template #prefix
 					><i class="ph-magic-wand ph-bold ph-lg"></i></template
 				><template #label>{{
 					i18n.ts._pages.blocks._switch.name
+				}}</template
+				><template #caption>{{
+					i18n.ts._pages.variableNameHint
 				}}</template></MkInput
 			>
-			<MkInput v-model="value.text"
+			<MkInput class="_formBlock" v-model="value.text"
 				><template #label>{{
 					i18n.ts._pages.blocks._switch.text
 				}}</template></MkInput
 			>
-			<MkSwitch v-model="value.default"
+			<MkSwitch class="_formBlock" v-model="value.default"
 				><span>{{
 					i18n.ts._pages.blocks._switch.default
 				}}</span></MkSwitch
@@ -45,9 +43,3 @@ withDefaults(
 	}
 );
 </script>
-
-<style lang="scss" scoped>
-.kjuadyyj {
-	padding: 0 1rem 1rem 1rem;
-}
-</style>

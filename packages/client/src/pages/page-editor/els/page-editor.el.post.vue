@@ -1,27 +1,25 @@
 <template>
-	<XContainer :draggable="true" @remove="() => $emit('remove')">
-		<template #header
-			><i class="ph-paper-plane-tilt ph-bold ph-lg"></i>
-			{{ i18n.ts._pages.blocks.post }}</template
-		>
-
-		<section style="padding: 1rem">
-			<MkTextarea v-model="value.text"
+	<XContainer type="post" :draggable="true" @remove="() => $emit('remove')">
+		<section class="_formRoot page-editor-form">
+			<MkTextarea class="_formBlock" v-model="value.text"
 				><template #label>{{
 					i18n.ts._pages.blocks._post.text
 				}}</template></MkTextarea
 			>
-			<MkSwitch v-model="value.localOnly"
+			<MkSwitch class="_formBlock" v-model="value.localOnly"
 				><span>{{
 					i18n.ts._pages.blocks._post.localOnly
 				}}</span></MkSwitch
 			>
-			<MkSwitch v-model="value.attachCanvasImage"
+			<MkSwitch class="_formBlock" v-model="value.attachCanvasImage"
 				><span>{{
 					i18n.ts._pages.blocks._post.attachCanvasImage
 				}}</span></MkSwitch
 			>
-			<MkInput v-if="value.attachCanvasImage" v-model="value.canvasId"
+			<MkInput
+				class="_formBlock"
+				v-if="value.attachCanvasImage"
+				v-model="value.canvasId"
 				><template #label>{{
 					i18n.ts._pages.blocks._post.canvasId
 				}}</template></MkInput

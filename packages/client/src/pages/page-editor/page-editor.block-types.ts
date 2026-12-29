@@ -132,6 +132,35 @@ export function getBlockIcon(type: BlockType): string {
 	return `${blockIcons[type]} ph-bold ph-lg`;
 }
 
+/** 入力された値を変数として持つブロックと、変数名の初期値 */
+const variableNamePrefixes: Partial<Record<BlockType, string>> = {
+	textInput: "text",
+	textareaInput: "text",
+	numberInput: "number",
+	switch: "switch",
+	counter: "counter",
+	radioButton: "choice",
+};
+
+/**
+ * 変数を持つブロックに、ページ内で重ならない変数名を付ける
+ *
+ * @remarks
+ * 変数名が空や重複のままだと、別のブロックの値を書き換えてしまう。
+ *
+ * @param isUsedName - その名前がすでに使われているか
+ */
+export function getInitialName(
+	type: BlockType,
+	isUsedName: (name: string) => boolean,
+): { name?: string } {
+	const prefix = variableNamePrefixes[type];
+	if (prefix == null) return {};
+	let i = 1;
+	while (isUsedName(`${prefix}${i}`)) i++;
+	return { name: `${prefix}${i}` };
+}
+
 /**
  * 新しいブロックを作る
  *
@@ -150,8 +179,31 @@ export function createBlock(
 		textarea: { text: "" },
 		section: { title: "", children: [] },
 		image: { fileId: null },
+		note: { note: null, detailed: false },
+		canvas: { name: "", width: 300, height: 200 },
+		button: {
+			text: "",
+			primary: false,
+			action: "dialog",
+			content: "",
+			event: "",
+			message: "",
+			var: null,
+			fn: "",
+		},
+		textInput: { name: "", text: "", default: "" },
+		textareaInput: { name: "", text: "", default: "" },
+		numberInput: { name: "", text: "", default: 0 },
+		switch: { name: "", text: "", default: false },
+		counter: { name: "", text: "", inc: 1 },
+		radioButton: { name: "", title: "", values: [], default: "" },
 		if: { var: null, children: [] },
-		radioButton: { name: "", title: "", values: [] },
+		post: {
+			text: "",
+			localOnly: false,
+			attachCanvasImage: false,
+			canvasId: "",
+		},
 	};
 	return { id: uuid(), type, ...defaults[type], ...init };
 }

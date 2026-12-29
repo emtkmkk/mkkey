@@ -1,10 +1,5 @@
 <template>
-	<XContainer :draggable="true" @remove="() => $emit('remove')">
-		<template #header
-			><i class="ph-text-align-left ph-bold ph-lg"></i>
-			{{ i18n.ts._pages.blocks.text }}</template
-		>
-
+	<XContainer type="text" :draggable="true" @remove="() => $emit('remove')">
 		<section
 			class="vckmsadr"
 			:class="{ draghover }"
@@ -193,7 +188,7 @@ async function insertImages(images: Promise<DriveFile[]>) {
 		for (const file of files) pageFiles.set(file.id, file);
 		emit(
 			"insert-after",
-			files.map((file) => createBlock("image", { fileId: file.id })),
+			files.map((file) => createBlock("image", { fileId: file.id }))
 		);
 	} finally {
 		uploading--;

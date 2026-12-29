@@ -53,7 +53,7 @@ const title = $computed(() => JSON.parse(props.draft.json).title as string);
 const conflicted = $computed(
 	() =>
 		props.pageUpdatedAt != null &&
-		props.draft.basePageUpdatedAt !== props.pageUpdatedAt,
+		props.draft.basePageUpdatedAt !== props.pageUpdatedAt
 );
 </script>
 

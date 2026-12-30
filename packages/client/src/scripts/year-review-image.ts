@@ -7,10 +7,12 @@
  * - 画面の表示とは別に、画像専用の配置を canvas に描く。背景の配色も、テーマに左右されないよう固定する。
  * - 他のドメインの画像をそのまま描くと画像として取り出せなくなるため、このサーバーの `/proxy` を通して読む。
  * - 読めなかった絵文字は代わりの画像にする。画像 1 つの失敗で全体を失敗にしない。
+ * - 注目を集めた投稿の添付画像も小さく載せる。CW の付いた投稿と、閲覧注意の画像は載せない。
  * NOTE: 動く絵文字は静止画になる。投稿の MFM の装飾は省き、文字と絵文字だけを描く。
  *
  * @public
  */
+import type { DriveFile } from "calckey-js/built/entities";
 import * as mfm from "mfm-js";
 import { host, url as siteUrl } from "@/config";
 import number from "@/filters/number";
@@ -45,6 +47,15 @@ const FALLBACK_IMAGE = "/static-assets/user-unknown.png";
 
 /** 注目を集めた投稿の本文を描く最大の行数 */
 const NOTE_MAX_LINES = 5;
+
+/** 注目を集めた投稿の添付画像を載せる最大の枚数 */
+const THUMBNAILS_LIMIT = 4;
+
+/** 添付画像が 1 枚だけのときの、最大の横幅と高さ */
+const SINGLE_THUMBNAIL_SIZE = { width: 520, height: 320 };
+
+/** 添付画像が 2 枚以上のときの、正方形の一辺 */
+const THUMBNAIL_SIZE = 220;
 
 /** 画像に載せるユーザーの人数 */
 const USERS_LIMIT = 3;
@@ -236,6 +247,24 @@ export async function createYearReviewImage(
 			images.set(src, await loadImage(src));
 		}),
 	);
+
+	// 隠してある画像が、保存した画像で見えてしまわないようにする。読めなかったものは件数だけで伝える
+	const thumbnails =
+		topNote == null || topNote.cw != null
+			? []
+			: (
+					await Promise.all(
+						((topNote.files ?? []) as DriveFile[])
+							.filter((x) => x.type.startsWith("image/") && !x.isSensitive)
+							.slice(0, THUMBNAILS_LIMIT)
+							.map((x) => {
+								const src = x.thumbnailUrl ?? x.url;
+								return loadImageStrict(
+									src.startsWith(`${siteUrl}/`) ? src : getProxiedImageUrl(src),
+								).catch(() => null);
+							}),
+					)
+			  ).filter((x): x is HTMLImageElement => x != null);
 	//#endregion
 
 	// 高さは描き終わるまで決まらないので、透明な下描きに描いてから、背景の付いた本番へ写す
@@ -310,26 +339,39 @@ export async function createYearReviewImage(
 		return width;
 	};
 
+	/** 縦横比を保ち、枠を埋めるように中央を切り出して描く */
+	const drawCovered = (
+		img: HTMLImageElement,
+		x: number,
+		y: number,
+		width: number,
+		height: number,
+	) => {
+		const scale = Math.max(width / img.width, height / img.height);
+		const sw = width / scale;
+		const sh = height / scale;
+		ctx.drawImage(
+			img,
+			(img.width - sw) / 2,
+			(img.height - sh) / 2,
+			sw,
+			sh,
+			x,
+			y,
+			width,
+			height,
+		);
+	};
+
 	/** アイコンを丸く切り抜いて描く */
 	const drawAvatar = (src: string, x: number, y: number, size: number) => {
 		const img = images.get(src);
 		if (!img) return;
-		const side = Math.min(img.width, img.height);
 		ctx.save();
 		ctx.beginPath();
 		ctx.arc(x + size / 2, y + size / 2, size / 2, 0, Math.PI * 2);
 		ctx.clip();
-		ctx.drawImage(
-			img,
-			(img.width - side) / 2,
-			(img.height - side) / 2,
-			side,
-			side,
-			x,
-			y,
-			size,
-			size,
-		);
+		drawCovered(img, x, y, size, size);
 		ctx.restore();
 	};
 
@@ -463,6 +505,13 @@ export async function createYearReviewImage(
 			PADDING,
 			top + 46,
 		);
+		// 画像からでも元の投稿を探せるように、投稿の id を目立たない濃さで添える
+		setFont(22);
+		ctx.save();
+		ctx.globalAlpha = 0.5;
+		ctx.textAlign = "right";
+		ctx.fillText(topNote.id, PADDING + INNER_WIDTH, top + 46);
+		ctx.restore();
 		y += 84;
 
 		setFont(36);
@@ -510,8 +559,31 @@ export async function createYearReviewImage(
 		if (isCut) ctx.fillText("…", x, y + lineHeight / 2);
 		if (noteTokens.length > 0) y += lineHeight;
 
+		if (thumbnails.length > 0) {
+			const single = thumbnails.length === 1 ? thumbnails[0] : null;
+			const scale = single
+				? Math.min(
+						SINGLE_THUMBNAIL_SIZE.width / single.width,
+						SINGLE_THUMBNAIL_SIZE.height / single.height,
+				  )
+				: 1;
+			const width = single ? single.width * scale : THUMBNAIL_SIZE;
+			const height = single ? single.height * scale : THUMBNAIL_SIZE;
+			y += 12;
+			thumbnails.forEach((img, i) => {
+				const left = PADDING + i * (width + 16);
+				ctx.save();
+				roundedRect(left, y, width, height, 16);
+				ctx.clip();
+				drawCovered(img, left, y, width, height);
+				ctx.restore();
+			});
+			y += height + 24;
+		}
+
+		// 載せきれなかったファイルがあるときだけ、全部で何件あるかを書く
 		const fileCount = topNote.files?.length ?? 0;
-		if (fileCount > 0) {
+		if (fileCount > thumbnails.length) {
 			setFont(28);
 			ctx.fillText(
 				i18n.t("_yearReview.imageFiles", { n: number(fileCount) }),

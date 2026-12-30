@@ -9,7 +9,7 @@
 			blocking: isBlocking,
 		}"
 		:disabled="wait"
-		v-if="!(isFollowing && isFollowingHidden)"
+		v-if="!(isFollowingHidden && (isFollowing || !relationKnown))"
 		@click="onClick"
 	>
 		<template v-if="!wait">
@@ -107,6 +107,15 @@ let hasPendingFollowRequestFromYou = $ref(
 	$i != null && props.user.hasPendingFollowRequestFromYou === true,
 );
 let wait = $ref(false);
+
+/**
+ * フォローしているかどうかが分かっているか
+ *
+ * @remarks
+ * ページやギャラリーの作者の情報には含まれず、後から問い合わせる。
+ * `isFollowingHidden` のときは、フォロー中なのにボタンが一瞬出てしまわないよう、分かるまで出さない。
+ */
+let relationKnown = $ref($i == null || props.user.isFollowing != null);
 const connection = stream.useChannel("main");
 
 /**
@@ -114,6 +123,7 @@ const connection = stream.useChannel("main");
  */
 function syncLocalFromProps(): void {
 	if ($i == null) return;
+	if (props.user.isFollowing != null) relationKnown = true;
 	isFollowing = props.user.isFollowing === true;
 	hasPendingFollowRequestFromYou =
 		props.user.hasPendingFollowRequestFromYou === true;
@@ -156,7 +166,12 @@ function applyRelationFromPacked(packed: UserRelationPatch): void {
 if ($i != null && props.user.isFollowing == null) {
 	os.api("users/show", {
 		userId: props.user.id,
-	}).then(applyRelationFromPacked);
+	})
+		.then(applyRelationFromPacked)
+		.finally(() => {
+			// NOTE: 問い合わせに失敗しても、フォローできなくならないようボタンは出す
+			relationKnown = true;
+		});
 }
 
 watch(

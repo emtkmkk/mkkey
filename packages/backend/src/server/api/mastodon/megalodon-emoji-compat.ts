@@ -1,7 +1,8 @@
 /**
  * @packageDocumentation
  *
- * Mastodon 互換 API が使う megalodon に、Map 形式の絵文字一覧を渡せるようにする差し替え処理。
+ * Mastodon 互換 API が使う megalodon の変換関数を補正する差し替え処理。
+ * Map 形式の絵文字一覧を渡せるようにし、引用の連鎖で変換回数が膨れ上がるのを防ぐ。
  *
  * @remarks
  * - Mastodon 互換 API は、megalodon（@calckey/megalodon 5.2.0）の Misskey 用クライアントで自分自身の API を呼び、
@@ -12,6 +13,9 @@
  * - megalodon の変換関数（`Converter.user` / `Converter.userDetail` / `Converter.note`）を包み、
  *   受け取ったデータの `emojis` を配列に戻してから元の関数に渡す。megalodon は内部でもこれらを
  *   `Converter.note(...)` のように名前で呼ぶので、入れ子のリノートや通知の中のノートにも効く。
+ * - megalodon の `Converter.note` は、引用投稿の引用元を `reblog` と `quote` のために 2 回再帰変換する。
+ *   引用が n 段つながると変換は約 2^n 回になり、20 段で web ワーカーがメモリ不足で落ちた（2026-12）。
+ *   そのため引用元の変換はこちらで行い、段数に比例する回数に抑える（{@link convertNoteLinearly}）。
  *
  * HACK: 依存パッケージの中身に手を入れている。pnpm patch で直すのが本来だが、本番のデプロイ手順
  *   （mkkey.sh）は `pnpm install` を実行しないため、パッチが反映されない。megalodon を更新・置き換えるときは、
@@ -50,7 +54,42 @@ function withArrayEmojis(src: unknown): unknown {
 }
 
 /**
+ * 引用の連鎖があっても、変換回数が段数に比例するようにノートを変換する。
+ *
+ * @remarks
+ * - `reblog` には、これまでどおり引用元の連鎖をすべて入れる。
+ * - CHANGED: `quote` に入れる引用元は 1 段だけにし、その先の `reblog` / `quote` は null にする。
+ * - NB: `reblog` の変換結果を `quote` に使い回さないこと。JSON にするときに同じ枝が段ごとに 2 回書き出され、
+ *   結局 2^n に膨れる。後段の `convertStatus` が `reblog` の id を直接書き換えるため、共有すると `quote` も変わる。
+ *
+ * @param original - megalodon 本来の `Converter.note`
+ * @param src - API から届いたノート（`emojis` は配列に直してあること）
+ * @param rest - `Converter.note` の残りの引数（host）
+ * @returns Mastodon 形式の投稿
+ */
+function convertNoteLinearly(
+	original: ConverterFn,
+	src: unknown,
+	rest: unknown[],
+): unknown {
+	const note = src as { text?: string | null; renote?: object | null } | null;
+	if (!note?.renote) return original(src, ...rest);
+
+	const convertOne = (target: object) =>
+		original(withArrayEmojis({ ...target, renote: null }), ...rest) as object;
+
+	return {
+		// 引用元を外して渡し、megalodon 側の 2 重の再帰を起こさせない
+		...convertOne(note),
+		reblog: convertNoteLinearly(original, withArrayEmojis(note.renote), rest),
+		// 本文があるときだけ引用とみなすのは megalodon と同じ条件
+		quote: note.text ? convertOne(note.renote) : null,
+	};
+}
+
+/**
  * megalodon の変換関数を、Map 形式の `emojis` も読めるように包む。
+ * `note` については、引用の連鎖で変換回数が膨れ上がらないようにもする。
  *
  * @remarks
  * モジュールを読み込んだときに 1 度だけ実行される。何度呼んでも 2 回は包まない。
@@ -77,7 +116,9 @@ export function installMegalodonEmojiCompat(): void {
 		if (original[WRAPPED]) continue;
 
 		const wrapped: ConverterFn = (src, ...rest) =>
-			original(withArrayEmojis(src), ...rest);
+			name === "note"
+				? convertNoteLinearly(original, withArrayEmojis(src), rest)
+				: original(withArrayEmojis(src), ...rest);
 		wrapped[WRAPPED] = true;
 		converter![name] = wrapped;
 	}

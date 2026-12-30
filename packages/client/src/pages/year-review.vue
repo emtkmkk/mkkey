@@ -38,12 +38,12 @@
 				</section>
 
 				<section v-if="review.firstNote" :class="$style.card">
-					<h2>{{ t.firstNote }}</h2>
+					<h2>{{ i18n.t("_yearReview.firstNote", { note: i18n.ts.note }) }}</h2>
 					<XNote :class="$style.note" :note="review.firstNote" />
 				</section>
 
 				<section v-if="review.topNote" :class="$style.card">
-					<h2>{{ t.topNote }}</h2>
+					<h2>{{ i18n.t("_yearReview.topNote", { note: i18n.ts.note }) }}</h2>
 					<XNote :class="$style.note" :note="review.topNote" />
 				</section>
 
@@ -80,7 +80,7 @@
 								:reaction="group.items[0].reaction"
 								:custom-emojis="review.reactionEmojis"
 							/>
-							{{ t.example }}
+							{{ i18n.t("_yearReview.example", { note: i18n.ts.note }) }}
 						</p>
 						<XNote :class="$style.note" :note="group.example" />
 					</template>
@@ -238,7 +238,15 @@ const share = computed(() => {
 });
 
 /** 投稿数で決まる称号の名前と説明 */
-const rank = computed(() => t._ranks[getYearReviewRank(review.value!.notesCount)]);
+const rank = computed(() => {
+	const key = getYearReviewRank(review.value!.notesCount);
+	return {
+		name: t._ranks[key].name,
+		description: i18n.t(`_yearReview._ranks.${key}.description`, {
+			note: i18n.ts.note,
+		}),
+	};
+});
 
 const numbers = computed(() => {
 	const r = review.value!;
@@ -246,7 +254,7 @@ const numbers = computed(() => {
 		{ label: t.replies, value: number(r.repliesCount) },
 		{ label: t.renotes, value: number(r.renotesCount) },
 		{ label: t.files, value: number(r.filesCount) },
-		{ label: t.activeDays, value: number(r.activeDays) },
+		{ label: i18n.ts.notesPostDays, value: number(r.activeDays) },
 	];
 	if (r.busiestDay) {
 		const [, month, day] = r.busiestDay.date.split("-").map(Number);
@@ -297,9 +305,22 @@ function interactionText(item: YearReview["users"][number]): string {
 const charts = computed(() => {
 	const r = review.value!;
 	if (r.notesCount === 0) return [];
+	const note = i18n.ts.note;
 	return [
-		{ label: t.monthly, values: r.monthly, offset: 1, unit: "月", labelEvery: 1 },
-		{ label: t.hourly, values: r.hourly, offset: 0, unit: "時", labelEvery: 3 },
+		{
+			label: i18n.t("_yearReview.monthly", { note }),
+			values: r.monthly,
+			offset: 1,
+			unit: "月",
+			labelEvery: 1,
+		},
+		{
+			label: i18n.t("_yearReview.hourly", { note }),
+			values: r.hourly,
+			offset: 0,
+			unit: "時",
+			labelEvery: 3,
+		},
 	].map((chart) => ({ ...chart, max: Math.max(...chart.values, 1) }));
 });
 

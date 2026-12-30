@@ -425,7 +425,10 @@ export async function createYearReviewImage(
 	if (share) {
 		setFont(30);
 		ctx.fillText(
-			i18n.t("_yearReview.serverShare", { percent: share }),
+			i18n.t("_yearReview.serverShare", {
+				note: i18n.ts.note,
+				percent: share,
+			}),
 			PADDING,
 			y + 16,
 		);
@@ -455,7 +458,11 @@ export async function createYearReviewImage(
 	if (topNote) {
 		const top = y;
 		setFont(30, 700);
-		ctx.fillText(t.topNote, PADDING, top + 46);
+		ctx.fillText(
+			i18n.t("_yearReview.topNote", { note: i18n.ts.note }),
+			PADDING,
+			top + 46,
+		);
 		y += 84;
 
 		setFont(36);

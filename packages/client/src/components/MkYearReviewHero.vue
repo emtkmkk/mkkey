@@ -14,7 +14,10 @@
 		</div>
 		<div>{{ i18n.ts.notes }}</div>
 		<div v-if="share" :class="[$style.share, $style.afterSettled]">
-			{{ i18n.t("_yearReview.serverShare", { percent: share }) }}
+			{{ i18n.t("_yearReview.serverShare", {
+				note: i18n.ts.note,
+				percent: share,
+			}) }}
 		</div>
 		<div :class="$style.rank">
 			<span>{{ i18n.ts._yearReview.rank }}</span>
@@ -78,7 +81,15 @@ let frame: number | undefined;
 
 const ranks = i18n.ts._yearReview._ranks;
 const rank = computed(() => ranks[getYearReviewRank(count.value)]);
-const finalRank = computed(() => ranks[getYearReviewRank(props.notesCount)]);
+const finalRank = computed(() => {
+	const key = getYearReviewRank(props.notesCount);
+	return {
+		name: ranks[key].name,
+		description: i18n.t(`_yearReview._ranks.${key}.description`, {
+			note: i18n.ts.note,
+		}),
+	};
+});
 
 /** 紙片の飛ぶ向きと色。円状に散らし、距離だけ少しずつ変える */
 const pieces = Array.from({ length: PIECES }, (_, i) => {

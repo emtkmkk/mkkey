@@ -3002,7 +3002,7 @@ _yearReview:
   start: "振り返りを作る"
   restart: "集計し直す"
   processing: "集計しています。このページを閉じても大丈夫です。終わったら通知でお知らせします。"
-  unavailable: "今年の振り返りは、12月20日から1月31日までご利用いただけます。"
+  unavailable: "振り返りを作れるのは、12月29日から1月7日までです。"
   serverShare: "このサーバーの{note}の {percent}% を占めています"
   replies: "返信"
   renotes: "RT"

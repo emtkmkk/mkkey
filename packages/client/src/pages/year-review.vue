@@ -5,10 +5,13 @@
 			<div v-if="state === 'loading'" :class="$style.message">
 				<MkLoading />
 			</div>
-			<div v-else-if="state === 'unavailable'" class="_fullinfo">
+			<MkError v-else-if="state === 'error'" @retry="load()" />
+			<div
+				v-else-if="!review && !processing && !canCreate"
+				class="_fullinfo"
+			>
 				<div>{{ t.unavailable }}</div>
 			</div>
-			<MkError v-else-if="state === 'error'" @retry="load()" />
 			<div v-else-if="!review" :class="$style.message">
 				<template v-if="processing">
 					<MkLoading />
@@ -168,7 +171,12 @@
 					<MkButton rounded @click="post">
 						<i class="ph-pencil-line ph-bold ph-lg"></i> {{ t.post }}
 					</MkButton>
-					<MkButton rounded :disabled="processing" @click="start">
+					<MkButton
+						v-if="canCreate"
+						rounded
+						:disabled="processing"
+						@click="start"
+					>
 						<i class="ph-arrows-clockwise ph-bold ph-lg"></i> {{ t.restart }}
 					</MkButton>
 				</div>
@@ -185,7 +193,8 @@
 /**
  * @packageDocumentation
  *
- * 1 年間の活動をまとめて見せる「今年の振り返り」ページ。年末年始だけ利用できる。
+ * 1 年間の活動をまとめて見せる「今年の振り返り」ページ。
+ * 作れるのは年末年始だけで、作ってあるものは期間後も URL から見られる。
  *
  * @remarks
  * - 集計と期間の判定はサーバーが行う。集計はボタンを押すと裏側で始まり、ページを閉じても進む。
@@ -210,6 +219,7 @@ import * as os from "@/os";
 import { definePageMetadata } from "@/scripts/page-metadata";
 import { uploadFile } from "@/scripts/upload";
 import { createYearReviewImage } from "@/scripts/year-review-image";
+import { getYearReviewLinkYear } from "@/scripts/year-review-period";
 import { getYearReviewRank } from "@/scripts/year-review-rank";
 import type {
 	ReactionCount,
@@ -220,10 +230,12 @@ import { defaultStore } from "@/store";
 
 const t = i18n.ts._yearReview;
 
-const state = ref<"loading" | "ready" | "unavailable" | "error">("loading");
+const state = ref<"loading" | "ready" | "error">("loading");
 const review = shallowRef<YearReview | null>(null);
 /** 集計が待機中か実行中かどうか */
 const processing = ref(false);
+/** 新しく作ったり、集計し直したりできる期間かどうか */
+const canCreate = ref(false);
 /** リアクションと、よく関わったユーザーの集計に bot を含めるかどうか */
 const includeBots = ref(false);
 /** いま表示している結果を見分ける印。集計した日時と bot を含めるかどうか */
@@ -350,13 +362,10 @@ async function load() {
 			clearImage();
 		}
 		processing.value = res.processing;
+		canCreate.value = res.canCreate;
 		state.value = "ready";
-	} catch (err: any) {
+	} catch {
 		if (isStale()) return;
-		if (err?.code === "YEAR_REVIEW_NOT_AVAILABLE") {
-			state.value = "unavailable";
-			return;
-		}
 		// 集計を待っている間の一時的な通信の失敗では、画面をエラーにしない
 		if (!processing.value) state.value = "error";
 	}
@@ -370,6 +379,9 @@ watch(includeBots, load);
 async function start() {
 	try {
 		await os.apiWithDialog("i/year-review/start", {});
+		// もう作ったので、大晦日に上部へ出すリンクを消す
+		const year = getYearReviewLinkYear();
+		if (year != null) defaultStore.set("yearReviewLinkHiddenYear", year);
 	} catch {
 		// 失敗した理由は apiWithDialog が表示する
 		return;

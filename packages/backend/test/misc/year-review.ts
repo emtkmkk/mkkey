@@ -5,23 +5,37 @@
  */
 import * as assert from "assert";
 import {
+	canCreateYearReview,
 	getYearRange,
 	getYearReviewYear,
 } from "../../src/misc/year-review-period.js";
 
 describe("year-review-period", () => {
 	describe("getYearReviewYear", () => {
-		const cases: [string, string, number | null][] = [
-			["境界値：12/19 の終わりの場合、null を返す", "2026-12-19T23:59:59+09:00", null],
-			["境界値：12/20 の始まりの場合、その年を返す", "2026-12-20T00:00:00+09:00", 2026],
+		const cases: [string, string, number][] = [
+			["境界値：12/28 の終わりの場合、前の年を返す", "2026-12-28T23:59:59+09:00", 2025],
+			["境界値：12/29 の始まりの場合、その年を返す", "2026-12-29T00:00:00+09:00", 2026],
 			["境界値：大晦日の終わりの場合、その年を返す", "2026-12-31T23:59:59+09:00", 2026],
 			["境界値：元日の始まりの場合、前の年を返す", "2027-01-01T00:00:00+09:00", 2026],
-			["境界値：1/31 の終わりの場合、前の年を返す", "2027-01-31T23:59:59+09:00", 2026],
-			["境界値：2/1 の始まりの場合、null を返す", "2027-02-01T00:00:00+09:00", null],
+			["正常系：作れる期間を過ぎた場合も、前の年を返す", "2027-06-01T00:00:00+09:00", 2026],
 		];
 		for (const [name, now, expected] of cases) {
 			it(name, () => {
 				assert.strictEqual(getYearReviewYear(new Date(now)), expected);
+			});
+		}
+	});
+
+	describe("canCreateYearReview", () => {
+		const cases: [string, string, boolean][] = [
+			["境界値：12/28 の終わりの場合、false を返す", "2026-12-28T23:59:59+09:00", false],
+			["境界値：12/29 の始まりの場合、true を返す", "2026-12-29T00:00:00+09:00", true],
+			["境界値：1/7 の終わりの場合、true を返す", "2027-01-07T23:59:59+09:00", true],
+			["境界値：1/8 の始まりの場合、false を返す", "2027-01-08T00:00:00+09:00", false],
+		];
+		for (const [name, now, expected] of cases) {
+			it(name, () => {
+				assert.strictEqual(canCreateYearReview(new Date(now)), expected);
 			});
 		}
 	});

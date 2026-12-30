@@ -10,7 +10,10 @@
  * @internal
  */
 import { HOUR } from "@/const.js";
-import { getYearReviewYear } from "@/misc/year-review-period.js";
+import {
+	canCreateYearReview,
+	getYearReviewYear,
+} from "@/misc/year-review-period.js";
 import { createYearReviewJob } from "@/queue/index.js";
 import define from "../../../define.js";
 import { ApiError } from "../../../error.js";
@@ -40,7 +43,7 @@ export const paramDef = {
 } as const;
 
 export default define(meta, paramDef, async (_ps, me) => {
-	const year = getYearReviewYear(new Date());
-	if (year == null) throw new ApiError(meta.errors.notAvailable);
-	await createYearReviewJob({ id: me.id }, year);
+	const now = new Date();
+	if (!canCreateYearReview(now)) throw new ApiError(meta.errors.notAvailable);
+	await createYearReviewJob({ id: me.id }, getYearReviewYear(now));
 });

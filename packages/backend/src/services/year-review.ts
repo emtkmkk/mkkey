@@ -22,8 +22,8 @@ import {
 import { getYearRange } from "@/misc/year-review-period.js";
 import { notesChart } from "@/services/chart/index.js";
 
-/** 集計結果を Redis に残す秒数。利用できる期間（約 43 日）の間は消えない長さにする */
-const REDIS_TTL_SEC = 45 * 24 * 60 * 60;
+/** 集計結果を Redis に残す秒数。作れる期間を過ぎても見られるよう、次の期間が始まるころまで残す */
+const REDIS_TTL_SEC = 365 * 24 * 60 * 60;
 
 /** 上位のリアクションとして返す種類数 */
 const TOP_REACTIONS = 5;
@@ -385,7 +385,7 @@ const redisKey = (userId: string, year: number) =>
 	`yearReview:v2:${userId}:${year}`;
 
 /**
- * 保存してある集計を返す。
+ * 保存してある集計を返す。見るたびに、消えるまでの期限を延ばす。
  *
  * @param userId - 対象のユーザー
  * @param year - 年
@@ -397,7 +397,9 @@ export async function getSavedYearReview(
 	year: number,
 ): Promise<YearReviewAggregates | null> {
 	const saved = await redisClient.get(redisKey(userId, year));
-	return saved == null ? null : (JSON.parse(saved) as YearReviewAggregates);
+	if (saved == null) return null;
+	await redisClient.expire(redisKey(userId, year), REDIS_TTL_SEC);
+	return JSON.parse(saved) as YearReviewAggregates;
 }
 
 /**

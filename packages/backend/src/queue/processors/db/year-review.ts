@@ -60,7 +60,7 @@ async function notify(
 	year: number,
 	succeeded: boolean,
 ): Promise<void> {
-	// 待っている間に期間が終わると、ページを開いても見られないので知らせない
+	// 待っている間に次の年の期間が始まると、ページを開いても見られないので知らせない
 	if (getYearReviewYear(new Date()) !== year) return;
 	try {
 		await createNotification(userId, "app", {

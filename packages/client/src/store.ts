@@ -32,6 +32,11 @@ export const defaultStore = markRaw(
 			where: "account",
 			default: 0,
 		},
+		/** 大晦日に上部へ出す「今年の振り返り」へのリンクを、もう出さない年。リンクを押したか、振り返りを作った年が入る */
+		yearReviewLinkHiddenYear: {
+			where: "account",
+			default: 0,
+		},
 		keepCw: {
 			where: "account",
 			default: true,

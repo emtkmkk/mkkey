@@ -1,5 +1,6 @@
 <template>
 	<div class="dlrsnxqu">
+		<XYearReview />
 		<div
 			v-for="x in defaultStore.reactiveState.statusbars.value"
 			:key="x.id"
@@ -52,6 +53,7 @@
 import { computed, defineAsyncComponent, ref, toRef, watch } from "vue";
 import * as os from "@/os";
 import { defaultStore } from "@/store";
+import XYearReview from "./statusbar-year-review.vue";
 const XRss = defineAsyncComponent(() => import("./statusbar-rss.vue"));
 const XFederation = defineAsyncComponent(
 	() => import("./statusbar-federation.vue")

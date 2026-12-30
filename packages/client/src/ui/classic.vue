@@ -26,6 +26,7 @@
 				:style="{ background: pageMetadata?.value?.bg }"
 				@contextmenu.stop="onContextmenu"
 			>
+				<XYearReview />
 				<div class="content">
 					<RouterView />
 				</div>
@@ -57,6 +58,7 @@
 import { defineAsyncComponent, markRaw, ref, onMounted, provide } from "vue";
 import XSidebar from "./_common_/navbar.vue";
 import XCommon from "./_common_/common.vue";
+import XYearReview from "./_common_/statusbar-year-review.vue";
 import type { ComputedRef } from "vue";
 import type { PageMetadata } from "@/scripts/page-metadata";
 import { instanceName } from "@/config";

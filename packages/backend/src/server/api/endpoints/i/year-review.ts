@@ -4,7 +4,8 @@
  * 自分の 1 年間の活動をまとめて返す API（「今年の振り返り」ページ用）。
  *
  * @remarks
- * - 利用できる期間は {@link getYearReviewYear} が決める。期間外はエラーを返す。
+ * - 作れる期間を過ぎても、保存済みの結果は次の期間が始まるまで返す。
+ *   作れるかどうかは `canCreate` で伝える（{@link canCreateYearReview}）。
  * - 集計は `i/year-review/start` で始まるジョブが行い、ここでは保存済みの結果を返すだけ。
  *   画面は集計中にこの API を繰り返し呼んで、終わったかどうかを確かめる。
  * - 本人だけが、公式クライアントからだけ呼べるようにしている（`secure`）。
@@ -16,13 +17,15 @@ import { toEmojiUrlMap } from "@/misc/emoji-url-map.js";
 import { IdentifiableError } from "@/misc/identifiable-error.js";
 import { populateEmojis } from "@/misc/populate-emojis.js";
 import { decodeReaction } from "@/misc/reaction-lib.js";
-import { getYearReviewYear } from "@/misc/year-review-period.js";
+import {
+	canCreateYearReview,
+	getYearReviewYear,
+} from "@/misc/year-review-period.js";
 import type { User } from "@/models/entities/user.js";
 import { Notes, Users } from "@/models/index.js";
 import { isYearReviewProcessing } from "@/queue/index.js";
 import { getSavedYearReview } from "@/services/year-review.js";
 import define from "../../define.js";
-import { ApiError } from "../../error.js";
 
 /** 表示する「よく関わったユーザー」の人数 */
 const USERS_LIMIT = 5;
@@ -31,14 +34,7 @@ export const meta = {
 	tags: ["account"],
 	requireCredential: true,
 	secure: true,
-	description: "自分の 1 年間の活動のまとめを返す。年末年始の期間だけ利用できる。",
-	errors: {
-		notAvailable: {
-			message: "Year review is not available now.",
-			code: "YEAR_REVIEW_NOT_AVAILABLE",
-			id: "0d0c8a0e-6f0b-4a57-9a53-3f3c1c9e7b26",
-		},
-	},
+	description: "自分の 1 年間の活動のまとめを返す。作れるのは年末年始の期間だけで、作ってあるものは期間後も返す。",
 } as const;
 
 export const paramDef = {
@@ -93,13 +89,14 @@ async function packFirstVisibleNote(noteIds: string[], me: User) {
 }
 
 export default define(meta, paramDef, async (ps, me) => {
-	const year = getYearReviewYear(new Date());
-	if (year == null) throw new ApiError(meta.errors.notAvailable);
+	const now = new Date();
+	const year = getYearReviewYear(now);
+	const canCreate = canCreateYearReview(now);
 
 	// NB: 先に集計中かどうかを見る。逆にすると、間に集計が終わったとき「未集計」と返してしまう
 	const processing = await isYearReviewProcessing(me.id, year);
 	const saved = await getSavedYearReview(me.id, year);
-	if (saved == null) return { year, processing, review: null };
+	if (saved == null) return { year, canCreate, processing, review: null };
 
 	const { topNoteId, firstNoteId, withBots, withoutBots, ...base } = saved;
 	const { exampleNoteIds, users, ...social } = ps.includeBots
@@ -138,6 +135,7 @@ export default define(meta, paramDef, async (ps, me) => {
 
 	return {
 		year,
+		canCreate,
 		processing,
 		review: {
 			year,

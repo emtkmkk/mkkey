@@ -45,6 +45,8 @@ export type YearReview = {
 /** `i/year-review` の応答 @public */
 export type YearReviewResponse = {
 	year: number;
+	/** 新しく作ったり、集計し直したりできる期間なら true */
+	canCreate: boolean;
 	/** 集計が待機中か実行中なら true */
 	processing: boolean;
 	/** 保存済みの結果。まだ集計していなければ null */

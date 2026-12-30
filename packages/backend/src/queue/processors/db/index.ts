@@ -15,6 +15,7 @@ import { importMuting } from "./import-muting.js";
 import { importPosts } from "./import-posts.js";
 import { importBlocking } from "./import-blocking.js";
 import { importCustomEmojis } from "./import-custom-emojis.js";
+import { yearReview } from "./year-review.js";
 
 
 const jobs = {
@@ -32,6 +33,7 @@ const jobs = {
 	importPosts,
 	importCustomEmojis,
 	deleteAccount,
+	yearReview,
 } as Record<
 	string,
 	| Bull.ProcessCallbackFunction<DbJobData>

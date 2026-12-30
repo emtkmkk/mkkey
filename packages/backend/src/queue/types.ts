@@ -37,12 +37,20 @@ export type DbJobData =
 	| DbUserJobData
 	| DbUserImportPostsJobData
 	| DbUserImportJobData
-	| DbUserDeleteJobData;
+	| DbUserDeleteJobData
+	| DbYearReviewJobData;
 
 export type DbUserJobData = {
 	user: ThinUser;
 	excludeMuting: boolean;
 	excludeInactive: boolean;
+};
+
+/** 「今年の振り返り」の集計ジョブ */
+export type DbYearReviewJobData = {
+	user: ThinUser;
+	/** 集計する年 */
+	year: number;
 };
 
 export type DbUserDeleteJobData = {

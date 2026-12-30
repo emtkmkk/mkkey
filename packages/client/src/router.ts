@@ -767,6 +767,11 @@ export const routes = [
 		loginRequired: true,
 	},
 	{
+		path: "/my/year-review",
+		component: page(() => import("./pages/year-review.vue")),
+		loginRequired: true,
+	},
+	{
 		path: "/my/favorites",
 		component: page(() => import("./pages/favorites.vue")),
 		loginRequired: true,

@@ -2,6 +2,7 @@ import { computed, ref, reactive } from "vue";
 import { $i, openAccountMenu as openAccountMenu_ } from "./account";
 import { search } from "@/scripts/search";
 import { sleep } from "@/scripts/sleep";
+import { isYearReviewPeriod } from "@/scripts/year-review-period";
 import * as os from "@/os";
 import { i18n } from "@/i18n";
 import { ui } from "@/config";
@@ -99,6 +100,13 @@ export const navbarItemDef = reactive({
 		show: computed(() => $i != null),
 		// NOTE: キー名は保存済みのナビゲーション設定が参照しているので変えない。行き先だけ新しいページにする
 		to: "/emoji-requests",
+	},
+	yearReview: {
+		title: "yearReview",
+		icon: "ph-confetti ph-bold ph-lg",
+		// 年末年始だけ項目を出す
+		show: computed(() => $i != null && isYearReviewPeriod()),
+		to: "/my/year-review",
 	},
 	favorites: {
 		title: "favorites",

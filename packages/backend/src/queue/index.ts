@@ -278,6 +278,49 @@ export function createExportCustomEmojisJob(user: ThinUser) {
 	);
 }
 
+/** 「今年の振り返り」の集計ジョブの id。同じ人・同じ年のジョブを 1 つに保つために固定する */
+const yearReviewJobId = (userId: string, year: number) =>
+	`yearReview-${userId}-${year}`;
+
+/**
+ * 「今年の振り返り」の集計ジョブを追加する。
+ *
+ * @remarks
+ * 同じ id のジョブが残っている間は、追加しても増えない。終わったジョブは消すので、後からやり直せる。
+ *
+ * @param user - 対象のユーザー
+ * @param year - 年
+ * @internal
+ */
+export function createYearReviewJob(user: ThinUser, year: number) {
+	return dbQueue.add(
+		"yearReview",
+		{ user, year },
+		{
+			jobId: yearReviewJobId(user.id, year),
+			attempts: 2,
+			backoff: 60 * 1000,
+			removeOnComplete: true,
+			removeOnFail: true,
+		},
+	);
+}
+
+/**
+ * 「今年の振り返り」の集計が、待機中か実行中かを返す。
+ *
+ * @param userId - 対象のユーザー
+ * @param year - 年
+ * @returns 集計が終わっていなければ true
+ * @internal
+ */
+export async function isYearReviewProcessing(
+	userId: string,
+	year: number,
+): Promise<boolean> {
+	return (await dbQueue.getJob(yearReviewJobId(userId, year))) != null;
+}
+
 export function createExportNotesJob(user: ThinUser) {
 	return dbQueue.add(
 		"exportNotes",

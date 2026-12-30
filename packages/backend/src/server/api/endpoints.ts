@@ -458,6 +458,8 @@ import * as ep___admin_atproto_resolveActor from "./endpoints/admin/atproto/reso
 // アカウント移行・known-as 用
 import * as ep___i_move from "./endpoints/i/move.js";
 import * as ep___i_known_as from "./endpoints/i/known-as.js";
+import * as ep___i_yearReview from "./endpoints/i/year-review.js";
+import * as ep___i_yearReview_start from "./endpoints/i/year-review/start.js";
 
 const eps = [
 	["admin/meta", ep___admin_meta],
@@ -686,6 +688,8 @@ const eps = [
 	["hashtags/users", ep___hashtags_users],
 	["i", ep___i],
 	["i/known-as", ep___i_known_as],
+	["i/year-review", ep___i_yearReview],
+	["i/year-review/start", ep___i_yearReview_start],
 	["i/move", ep___i_move],
 	["i/2fa/done", ep___i_2fa_done],
 	["i/2fa/key-done", ep___i_2fa_keyDone],

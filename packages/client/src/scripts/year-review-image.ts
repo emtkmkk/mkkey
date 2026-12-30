@@ -266,6 +266,33 @@ export async function createYearReviewImage(
 		return `${chars.join("")}…`;
 	};
 
+	/**
+	 * 幅に収まるように行を分ける。文字は省略しない。
+	 *
+	 * できるだけ文の終わりで分け、1 文が幅に収まらないときだけ途中で分ける。
+	 */
+	const wrap = (text: string, width: number) => {
+		const lines: string[] = [];
+		let line = "";
+		for (const sentence of text.match(/.+?(?:[。！？!?…]+|$)/gu) ?? [text]) {
+			if (ctx.measureText(line + sentence).width <= width) {
+				line += sentence;
+				continue;
+			}
+			if (line) lines.push(line);
+			line = "";
+			for (const char of Array.from(sentence)) {
+				if (line && ctx.measureText(line + char).width > width) {
+					lines.push(line);
+					line = "";
+				}
+				line += char;
+			}
+		}
+		if (line) lines.push(line);
+		return lines;
+	};
+
 	/** 縦横比を保ち、枠の中に収めて描く。描いた幅を返す */
 	const drawContained = (
 		src: string,
@@ -417,8 +444,11 @@ export async function createYearReviewImage(
 	ctx.stroke();
 	y += 108;
 	setFont(28);
-	ctx.fillText(fit(rank.description, INNER_WIDTH), PADDING, y + 16);
-	y += 64;
+	for (const line of wrap(rank.description, INNER_WIDTH)) {
+		ctx.fillText(line, PADDING, y + 16);
+		y += 40;
+	}
+	y += 24;
 	//#endregion
 
 	//#region 注目を集めた投稿

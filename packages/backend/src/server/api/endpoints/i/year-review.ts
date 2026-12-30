@@ -43,7 +43,13 @@ export const meta = {
 
 export const paramDef = {
 	type: "object",
-	properties: {},
+	properties: {
+		includeBots: {
+			type: "boolean",
+			default: false,
+			description: "リアクションと、よく関わったユーザーの集計に bot を含めるかどうか",
+		},
+	},
 	required: [],
 } as const;
 
@@ -86,7 +92,7 @@ async function packFirstVisibleNote(noteIds: string[], me: User) {
 	return null;
 }
 
-export default define(meta, paramDef, async (_ps, me) => {
+export default define(meta, paramDef, async (ps, me) => {
 	const year = getYearReviewYear(new Date());
 	if (year == null) throw new ApiError(meta.errors.notAvailable);
 
@@ -95,7 +101,11 @@ export default define(meta, paramDef, async (_ps, me) => {
 	const saved = await getSavedYearReview(me.id, year);
 	if (saved == null) return { year, processing, review: null };
 
-	const { topNoteId, firstNoteId, exampleNoteIds, users, ...stats } = saved;
+	const { topNoteId, firstNoteId, withBots, withoutBots, ...base } = saved;
+	const { exampleNoteIds, users, ...social } = ps.includeBots
+		? withBots
+		: withoutBots;
+	const stats = { ...base, ...social };
 
 	const reactionNames = [...stats.sentReactions, ...stats.receivedReactions]
 		.map((x) => decodeReaction(x.reaction))

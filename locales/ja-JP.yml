@@ -3021,6 +3021,8 @@ _yearReview:
   hourly: "時間帯ごとの投稿"
   post: "結果を投稿する"
   note: "{time} に集計しました。削除した投稿は含みません。"
+  includeBots: "Botも集計に含める"
+  includeBotsCaption: "リアクションと、よく関わったユーザーの集計に反映されます。"
   image: "画像で保存"
   imageCreate: "画像を作る"
   imageCreating: "作っています…"

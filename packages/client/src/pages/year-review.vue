@@ -47,6 +47,13 @@
 					<XNote :class="$style.note" :note="review.topNote" />
 				</section>
 
+				<section :class="$style.card">
+					<MkSwitch v-model="includeBots">
+						{{ t.includeBots }}
+						<template #caption>{{ t.includeBotsCaption }}</template>
+					</MkSwitch>
+				</section>
+
 				<section
 					v-for="group in reactionGroups"
 					:key="group.label"
@@ -217,6 +224,10 @@ const state = ref<"loading" | "ready" | "unavailable" | "error">("loading");
 const review = shallowRef<YearReview | null>(null);
 /** 集計が待機中か実行中かどうか */
 const processing = ref(false);
+/** リアクションと、よく関わったユーザーの集計に bot を含めるかどうか */
+const includeBots = ref(false);
+/** いま表示している結果を見分ける印。集計した日時と bot を含めるかどうか */
+let shownKey: string | null = null;
 
 /** サーバー全体の投稿に占める割合（%）。小さい値でも 0 にならないよう有効数字 2 桁で表す */
 const share = computed(() => {
@@ -302,18 +313,25 @@ let isUnmounted = false;
 /** 保存済みの振り返りを読み込む。集計中なら、終わるまで一定の間隔で読み直す */
 async function load() {
 	window.clearTimeout(pollTimer);
+	const requested = includeBots.value;
+	/** 待っている間に切り替えられたら、この応答は使わない（切り替えたときの読み込みに任せる） */
+	const isStale = () => isUnmounted || requested !== includeBots.value;
 	try {
-		const res = (await os.api("i/year-review", {})) as YearReviewResponse;
-		if (isUnmounted) return;
-		// 集計中に読み直すたびに投稿の表示を作り直さないよう、新しい結果のときだけ差し替える
-		if (res.review?.aggregatedAt !== review.value?.aggregatedAt) {
+		const res = (await os.api("i/year-review", {
+			includeBots: requested,
+		})) as YearReviewResponse;
+		if (isStale()) return;
+		// 集計中に読み直すたびに投稿の表示を作り直さないよう、違う結果のときだけ差し替える
+		const key = res.review && `${res.review.aggregatedAt}:${requested}`;
+		if (key !== shownKey) {
+			shownKey = key;
 			review.value = res.review;
 			clearImage();
 		}
 		processing.value = res.processing;
 		state.value = "ready";
 	} catch (err: any) {
-		if (isUnmounted) return;
+		if (isStale()) return;
 		if (err?.code === "YEAR_REVIEW_NOT_AVAILABLE") {
 			state.value = "unavailable";
 			return;
@@ -323,6 +341,9 @@ async function load() {
 	}
 	if (processing.value) pollTimer = window.setTimeout(load, POLL_INTERVAL_MS);
 }
+
+// 両方の結果が保存されているので、集計し直さずに読み直すだけで切り替わる
+watch(includeBots, load);
 
 /** 集計を始める。すでに結果があれば、新しい結果ができるまで前の結果を表示しておく */
 async function start() {

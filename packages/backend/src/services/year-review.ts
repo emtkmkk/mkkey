@@ -16,6 +16,7 @@ import { redisClient } from "@/db/redis.js";
 import { decodeReaction } from "@/misc/reaction-lib.js";
 import {
 	mergeInteractions,
+	type UserCount,
 	type UserInteraction,
 } from "@/misc/year-review-interactions.js";
 import { getYearRange } from "@/misc/year-review-period.js";
@@ -36,6 +37,18 @@ const EXAMPLE_CANDIDATES = 5;
 /** リアクションの種類ごとの件数 */
 export type ReactionCount = { reaction: string; count: number };
 
+/** 他の人との関わりの集計。bot を含めるかどうかで変わるもの */
+export type YearReviewSocial = {
+	/** いちばん多く送ったリアクションを付けた投稿。新しい順の候補 */
+	exampleNoteIds: string[];
+	sentReactionsCount: number;
+	sentReactions: ReactionCount[];
+	receivedReactionsCount: number;
+	receivedReactions: ReactionCount[];
+	/** 返信とリアクションを送り合った回数の多い順 */
+	users: UserInteraction[];
+};
+
 /** 1 年分の集計結果（id と件数だけ） */
 export type YearReviewAggregates = {
 	/** 集計した日時（ISO 8601） */
@@ -54,14 +67,10 @@ export type YearReviewAggregates = {
 	topNoteId: string | null;
 	/** その年の最初の投稿 */
 	firstNoteId: string | null;
-	/** いちばん多く送ったリアクションを付けた投稿。新しい順の候補 */
-	exampleNoteIds: string[];
-	sentReactionsCount: number;
-	sentReactions: ReactionCount[];
-	receivedReactionsCount: number;
-	receivedReactions: ReactionCount[];
-	/** 返信とリアクションを送り合った回数の多い順 */
-	users: UserInteraction[];
+	/** bot とのやり取りを除いた集計 */
+	withoutBots: YearReviewSocial;
+	/** bot とのやり取りも含めた集計 */
+	withBots: YearReviewSocial;
 	/** このサーバーで 1 年間に投稿されたノートの数 */
 	serverNotesCount: number;
 };
@@ -71,14 +80,13 @@ export type YearReviewAggregates = {
  *
  * @remarks
  * - `$1` ユーザー id、`$2` 始まり、`$3` 終わり。`(userId, createdAt)` の索引で読む。
- * - 受け取ったリアクションは `note.reactions` を足し合わせる。`note_reaction` を引くより桁違いに軽い。
  * - ダイレクト投稿は件数には数えるが、個別に見せる投稿と関わったユーザーには使わない
  *   （共有したときに、非公開のやり取りの相手が分からないようにするため）。
  */
 const OWN_NOTES_SQL = `
 WITH n AS MATERIALIZED (
 	SELECT
-		id, visibility, score, reactions, "replyId", "replyUserId",
+		id, visibility, score, "replyId", "replyUserId",
 		("renoteId" IS NOT NULL AND text IS NULL AND cardinality("fileIds") = 0 AND NOT "hasPoll") AS "isRenote",
 		cardinality("fileIds") > 0 AS "hasFile",
 		"createdAt" AT TIME ZONE 'Asia/Tokyo' AS jst
@@ -106,21 +114,57 @@ SELECT
 		WHERE visibility IN ('public', 'home') AND NOT "isRenote"
 		ORDER BY jst, id LIMIT 1
 	) AS "firstNoteId",
-	(SELECT json_agg(r) FROM (
-		SELECT e.key AS reaction, sum(e.value::int) AS count
-		FROM n, jsonb_each_text(n.reactions) e GROUP BY 1
-	) r) AS received,
 	(SELECT json_agg(u) FROM (
-		SELECT "replyUserId" AS id, count(*) AS count FROM n
-		WHERE "replyUserId" IS NOT NULL AND "replyUserId" <> $1 AND visibility <> 'specified'
-		GROUP BY 1
+		SELECT "replyUserId" AS id, "isBot", count(*) AS count
+		FROM n JOIN "user" ON "user".id = "replyUserId"
+		WHERE "replyUserId" <> $1 AND visibility <> 'specified'
+		GROUP BY 1, 2
 	) u) AS replied`;
 
-/** 1 年間に送ったリアクションの集計 */
+/**
+ * リアクションの一覧 `r` を、種類ごとと相手ごとに数える SQL の後半。
+ *
+ * @remarks
+ * - 後で bot の分を除けるように、相手が bot かどうかで分けて数える。
+ * - 相手ごとの集計では、自分自身とダイレクト投稿へのものを除く。
+ */
+const COUNT_REACTIONS_SQL = `
+SELECT
+	(SELECT json_agg(x) FROM (
+		SELECT reaction, "isBot", count(*) AS count FROM r GROUP BY 1, 2
+	) x) AS reactions,
+	(SELECT json_agg(x) FROM (
+		SELECT "userId" AS id, "isBot", count(*) AS count FROM r
+		WHERE "userId" <> $1 AND visibility <> 'specified'
+		GROUP BY 1, 2
+	) x) AS users`;
+
+/** 1 年間に送ったリアクションの集計。相手は投稿した人 */
 const SENT_REACTIONS_SQL = `
-SELECT reaction, count(*)::int AS count FROM note_reaction
-WHERE "userId" = $1 AND "createdAt" >= $2 AND "createdAt" < $3
-GROUP BY 1`;
+WITH r AS MATERIALIZED (
+	SELECT n."userId", u."isBot", r.reaction, n.visibility
+	FROM note_reaction r
+		JOIN note n ON n.id = r."noteId"
+		JOIN "user" u ON u.id = n."userId"
+	WHERE r."userId" = $1 AND r."createdAt" >= $2 AND r."createdAt" < $3
+)${COUNT_REACTIONS_SQL}`;
+
+/**
+ * 1 年間の自分の投稿に付いたリアクションの集計。相手はリアクションした人。
+ *
+ * @remarks
+ * 自動でリアクションする bot がいると、大半がその分になる人がいる。誰が付けたかは
+ * `note.reactions` の件数からは分からないので、`note_reaction` を 1 件ずつ数える。
+ */
+const RECEIVED_REACTIONS_SQL = `
+WITH r AS MATERIALIZED (
+	SELECT r."userId", u."isBot", r.reaction, n.visibility
+	FROM note n
+		JOIN note_reaction r ON r."noteId" = n.id
+		JOIN "user" u ON u.id = r."userId"
+	WHERE n."userId" = $1 AND n."createdAt" >= $2 AND n."createdAt" < $3 AND n."deletedAt" IS NULL
+		AND n.reactions <> '{}'
+)${COUNT_REACTIONS_SQL}`;
 
 /**
  * 1 年間に受け取った返信の、相手ごとの集計。
@@ -129,28 +173,15 @@ GROUP BY 1`;
  * NB: `visibility <> 'specified'` は索引 `IDX_note_reply_user_visible` の条件でもある。外すと索引が使われない。
  */
 const RECEIVED_REPLIES_SQL = `
-SELECT "userId" AS id, count(*)::int AS count FROM note
-WHERE "replyUserId" = $1 AND visibility <> 'specified' AND "createdAt" >= $2 AND "createdAt" < $3
-	AND "userId" <> $1 AND "deletedAt" IS NULL
-GROUP BY 1`;
+SELECT x.id, u."isBot", x.count
+FROM (
+	SELECT "userId" AS id, count(*)::int AS count FROM note
+	WHERE "replyUserId" = $1 AND visibility <> 'specified' AND "createdAt" >= $2 AND "createdAt" < $3
+		AND "userId" <> $1 AND "deletedAt" IS NULL
+	GROUP BY 1
+) x JOIN "user" u ON u.id = x.id`;
 
-/** 1 年間に送ったリアクションの、相手ごとの集計。ダイレクト投稿へのものは除く */
-const SENT_REACTION_USERS_SQL = `
-SELECT n."userId" AS id, count(*)::int AS count
-FROM note_reaction r JOIN note n ON n.id = r."noteId"
-WHERE r."userId" = $1 AND r."createdAt" >= $2 AND r."createdAt" < $3
-	AND n."userId" <> $1 AND n.visibility <> 'specified'
-GROUP BY 1`;
-
-/** 1 年間の自分の投稿に付いたリアクションの、相手ごとの集計。ダイレクト投稿へのものは除く */
-const RECEIVED_REACTION_USERS_SQL = `
-SELECT r."userId" AS id, count(*)::int AS count
-FROM note n JOIN note_reaction r ON r."noteId" = n.id
-WHERE n."userId" = $1 AND n."createdAt" >= $2 AND n."createdAt" < $3 AND n."deletedAt" IS NULL
-	AND n.visibility <> 'specified' AND n.reactions <> '{}' AND r."userId" <> $1
-GROUP BY 1`;
-
-/** 指定したリアクション（`$4`、表記ゆれを含む配列）を付けた他の人の投稿を、新しい順に返す */
+/** 指定したリアクション（`$4`、表記ゆれを含む配列）を付けた他の人の投稿を、新しい順に返す。`$5` が false なら bot の投稿を除く */
 const EXAMPLE_NOTES_SQL = `
 SELECT n.id
 FROM note_reaction r
@@ -158,7 +189,7 @@ FROM note_reaction r
 	JOIN "user" u ON u.id = n."userId"
 WHERE r."userId" = $1 AND r."createdAt" >= $2 AND r."createdAt" < $3 AND r.reaction = ANY($4)
 	AND n."userId" <> $1 AND n.visibility IN ('public', 'home') AND n."deletedAt" IS NULL
-	AND NOT u."isSuspended" AND NOT u."isDeleted"
+	AND NOT u."isSuspended" AND NOT u."isDeleted" AND ($5::boolean OR NOT u."isBot")
 ORDER BY r."createdAt" DESC LIMIT ${EXAMPLE_CANDIDATES}`;
 
 /**
@@ -171,15 +202,13 @@ ORDER BY r."createdAt" DESC LIMIT ${EXAMPLE_CANDIDATES}`;
  * @returns 合計件数と、多い順の上位
  * @internal
  */
-export function summarizeReactions(rows: ReactionCount[] | null): {
+export function summarizeReactions(rows: ReactionCount[]): {
 	total: number;
 	top: ReactionCount[];
 } {
 	const counts = new Map<string, number>();
 	let total = 0;
-	for (const row of rows ?? []) {
-		// リアクションを取り消すと、ノート側に 0 以下の件数が残ることがある
-		if (row.count <= 0) continue;
+	for (const row of rows) {
 		const { reaction } = decodeReaction(row.reaction);
 		counts.set(reaction, (counts.get(reaction) ?? 0) + row.count);
 		total += row.count;
@@ -212,6 +241,62 @@ async function countServerNotes(year: number): Promise<number> {
 	return chart.local.inc.reduce((sum, x) => sum + x, 0);
 }
 
+/** 相手が bot かどうかの印が付いた件数の一覧。該当する行が無ければ null */
+type BotMarked<T> = (T & { isBot: boolean })[] | null;
+
+/**
+ * 他の人との関わりの集計を組み立てる。
+ *
+ * @param rows - DB から得た件数の一覧
+ * @param params - 対象のユーザー id、期間の始まりと終わり
+ * @param includeBots - bot とのやり取りを含めるかどうか
+ * @returns 集計結果
+ */
+async function buildSocial(
+	rows: {
+		sentReactions: BotMarked<ReactionCount>;
+		receivedReactions: BotMarked<ReactionCount>;
+		replyUsers: BotMarked<UserCount>[];
+		reactionUsers: BotMarked<UserCount>[];
+	},
+	params: unknown[],
+	includeBots: boolean,
+): Promise<YearReviewSocial> {
+	const select = <T>(list: BotMarked<T>) =>
+		(list ?? []).filter((x) => includeBots || !x.isBot);
+
+	const sentRows = select(rows.sentReactions);
+	const sent = summarizeReactions(sentRows);
+	const received = summarizeReactions(select(rows.receivedReactions));
+
+	// 同じ絵文字が `:name:` と `:name@.:` の両方で保存されていることがあるので、両方を探す
+	const favorite = sent.top[0]?.reaction;
+	const favoriteNotations = [
+		...new Set(sentRows.map((x) => x.reaction)),
+	].filter((x) => decodeReaction(x).reaction === favorite);
+	const examples: { id: string }[] =
+		favoriteNotations.length === 0
+			? []
+			: await getStatsDataSource().query(EXAMPLE_NOTES_SQL, [
+					...params,
+					favoriteNotations,
+					includeBots,
+			  ]);
+
+	return {
+		exampleNoteIds: examples.map((x) => x.id),
+		sentReactionsCount: sent.total,
+		sentReactions: sent.top,
+		receivedReactionsCount: received.total,
+		receivedReactions: received.top,
+		users: mergeInteractions(
+			rows.replyUsers.map(select),
+			rows.reactionUsers.map(select),
+			TOP_USER_CANDIDATES,
+		),
+	};
+}
+
 /**
  * DB から 1 年分を集計する。
  *
@@ -229,22 +314,17 @@ async function aggregate(
 
 	const [
 		[own],
-		sentRows,
+		[sentReactions],
 		receivedReplies,
-		sentReactionUsers,
 		serverNotesCount,
 	] = await Promise.all([
 		ds.query(OWN_NOTES_SQL, params),
-		ds.query(SENT_REACTIONS_SQL, params) as Promise<ReactionCount[]>,
+		ds.query(SENT_REACTIONS_SQL, params),
 		ds.query(RECEIVED_REPLIES_SQL, params),
-		ds.query(SENT_REACTION_USERS_SQL, params),
 		countServerNotes(year),
 	]);
 	// 自分のノートをもう一度読むので、上の集計でメモリに載ったあとに行う（同時だとディスクから二重に読む）
-	const receivedReactionUsers = await ds.query(
-		RECEIVED_REACTION_USERS_SQL,
-		params,
-	);
+	const [receivedReactions] = await ds.query(RECEIVED_REACTIONS_SQL, params);
 
 	const days: { date: string; count: number }[] = own.days ?? [];
 	const monthly = new Array<number>(12).fill(0);
@@ -256,18 +336,17 @@ async function aggregate(
 	const hourly = new Array<number>(24).fill(0);
 	for (const { hour, count } of own.hours ?? []) hourly[hour] = count;
 
-	const sent = summarizeReactions(sentRows);
-	const received = summarizeReactions(own.received);
-
-	// 同じ絵文字が `:name:` と `:name@.:` の両方で保存されていることがあるので、両方を探す
-	const favorite = sent.top[0]?.reaction;
-	const favoriteNotations = sentRows
-		.map((x) => x.reaction)
-		.filter((x) => decodeReaction(x).reaction === favorite);
-	const examples: { id: string }[] =
-		favoriteNotations.length === 0
-			? []
-			: await ds.query(EXAMPLE_NOTES_SQL, [...params, favoriteNotations]);
+	// 画面ですぐに切り替えられるよう、bot を除いた結果と含めた結果の両方を作っておく
+	const rows = {
+		sentReactions: sentReactions.reactions,
+		receivedReactions: receivedReactions.reactions,
+		replyUsers: [own.replied, receivedReplies],
+		reactionUsers: [sentReactions.users, receivedReactions.users],
+	};
+	const [withoutBots, withBots] = await Promise.all([
+		buildSocial(rows, params, false),
+		buildSocial(rows, params, true),
+	]);
 
 	return {
 		aggregatedAt: new Date().toISOString(),
@@ -281,23 +360,20 @@ async function aggregate(
 		busiestDay,
 		topNoteId: own.topNoteId,
 		firstNoteId: own.firstNoteId,
-		exampleNoteIds: examples.map((x) => x.id),
-		sentReactionsCount: sent.total,
-		sentReactions: sent.top,
-		receivedReactionsCount: received.total,
-		receivedReactions: received.top,
-		users: mergeInteractions(
-			[own.replied, receivedReplies],
-			[sentReactionUsers, receivedReactionUsers],
-			TOP_USER_CANDIDATES,
-		),
+		withoutBots,
+		withBots,
 		serverNotesCount,
 	};
 }
 
-/** 保存先の Redis のキー */
+/**
+ * 保存先の Redis のキー。
+ *
+ * @remarks
+ * NB: {@link YearReviewAggregates} の形を変えたら `v2` の数字を上げ、前の形の結果を読まないようにすること。
+ */
 const redisKey = (userId: string, year: number) =>
-	`yearReview:${userId}:${year}`;
+	`yearReview:v2:${userId}:${year}`;
 
 /**
  * 保存してある集計を返す。

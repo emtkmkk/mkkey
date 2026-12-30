@@ -24,48 +24,52 @@
 							:alt="page.eyeCatchingImage?.comment"
 						>
 							<h1>{{ page.title || page.name }}</h1>
-							<div class="info">
-								<MkA
-									class="author"
-									:to="`/@${page.user.username}`"
-								>
-									<MkAvatar
+							<div class="meta">
+								<div class="info">
+									<MkA
+										class="author"
+										:to="`/@${page.user.username}`"
+									>
+										<MkAvatar
+											:user="page.user"
+											class="avatar"
+											disable-link
+										/>
+										<MkUserName :user="page.user" />
+									</MkA>
+									<span v-if="!page.isPublic">
+										<i class="ph-lock ph-bold"></i>
+										{{ i18n.ts._pages.notPublic }}
+									</span>
+								</div>
+								<div class="menu">
+									<MkButton
+										v-if="isMine"
+										inline
+										link
+										:to="`/pages/edit/${page.id}`"
+										><i class="ph-pencil ph-bold ph-lg"></i>
+										{{ i18n.ts.edit }}</MkButton
+									>
+									<MkFollowButton
+										v-if="!isMine"
 										:user="page.user"
-										class="avatar"
-										disable-link
+										:inline="true"
+										:transparent="false"
+										:full="true"
+										is-following-hidden
 									/>
-									<MkUserName :user="page.user" />
-								</MkA>
-								<span v-if="!page.isPublic">
-									<i class="ph-lock ph-bold"></i>
-									{{ i18n.ts._pages.notPublic }}
-								</span>
-							</div>
-							<div class="menu">
-								<MkButton
-									v-if="isMine"
-									inline
-									link
-									:to="`/pages/edit/${page.id}`"
-									><i class="ph-pencil ph-bold ph-lg"></i>
-									{{ i18n.ts.edit }}</MkButton
-								>
-								<MkFollowButton
-									v-if="!isMine"
-									:user="page.user"
-									:inline="true"
-									:transparent="false"
-									:full="true"
-									is-following-hidden
-								/>
-								<MkButton
-									v-tooltip="i18n.ts.menu"
-									inline
-									class="more"
-									:aria-label="i18n.ts.menu"
-									@click="openMenu"
-									><i class="ph-dots-three ph-bold ph-lg"></i
-								></MkButton>
+									<MkButton
+										v-tooltip="i18n.ts.menu"
+										inline
+										class="more"
+										:aria-label="i18n.ts.menu"
+										@click="openMenu"
+										><i
+											class="ph-dots-three ph-bold ph-lg"
+										></i
+									></MkButton>
+								</div>
 							</div>
 						</MkEyeCatchHeader>
 						<div class="content">
@@ -173,6 +177,7 @@
  *
  * @remarks
  * - いいね・共有・ピン留めなどの操作を提供する
+ * - 見出しの操作が「…」だけのときは、作者名の右に置いて見出しを低く保つ
  *
  * @public
  */
@@ -210,14 +215,34 @@ const otherPostsPagination = {
 const isMine = $computed(() => $i != null && $i.id === page?.userId);
 const path = $computed(() => `${props.username}/${props.pageName}`);
 
+/**
+ * 作者をフォローしているかなどの情報を取る
+ *
+ * @remarks
+ * ページの応答には含まれない。表示してから取ると、見出しのボタンが後から出たり動いたりするため、
+ * ページと同時に取っておく。
+ *
+ * @returns 未ログインや自分のページで不要なとき、取れなかったときは null（フォローボタンが自分で取り直す）
+ */
+function fetchAuthor() {
+	if ($i == null || $i.username === props.username) return null;
+	return os.api("users/show", { username: props.username }).catch(() => null);
+}
+
 function fetchPage() {
 	page = null;
 	error = null;
-	os.api("pages/show", {
-		name: props.pageName,
-		username: props.username,
-	})
-		.then((_page) => {
+	Promise.all([
+		os.api("pages/show", {
+			name: props.pageName,
+			username: props.username,
+		}),
+		fetchAuthor(),
+	])
+		.then(([_page, author]) => {
+			if (author != null && author.id === _page.userId) {
+				_page.user = { ..._page.user, ...author };
+			}
 			page = _page;
 		})
 		.catch((err) => {
@@ -353,9 +378,17 @@ definePageMetadata(
 				overflow-wrap: anywhere;
 			}
 
+			.meta {
+				display: flex;
+				flex-wrap: wrap;
+				align-items: center;
+				gap: 1rem 0.75rem;
+			}
+
 			.info {
 				display: flex;
 				flex-wrap: wrap;
+				min-width: 0;
 				align-items: center;
 				gap: 0.25rem 1rem;
 				font-size: 0.85em;
@@ -378,7 +411,14 @@ definePageMetadata(
 				flex-wrap: wrap;
 				align-items: center;
 				gap: 0.5rem;
-				margin-top: 1rem;
+				// 作者名の下の段に置く
+				flex: 0 0 100%;
+
+				// 「…」だけなら作者名の右に置く。入りきらないときは自然に下の段へ回る
+				// NOTE: :has() に対応していない古いブラウザでは、常に下の段になる
+				&:has(> .more:only-child) {
+					flex: none;
+				}
 
 				> .more {
 					min-width: 0;

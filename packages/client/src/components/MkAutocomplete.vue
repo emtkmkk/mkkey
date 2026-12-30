@@ -205,6 +205,8 @@ const props = defineProps<{
 
 const emit = defineEmits<{
 	(event: "done", value: { type: string; value: any }): void;
+	/** 「ユーザーを選択」が押された。選択画面を開いて結果を入れるのは呼び出し側が行う */
+	(event: "chooseUser"): void;
 	(event: "closed"): void;
 }>();
 
@@ -474,12 +476,15 @@ function applySelect() {
 	}
 }
 
+/**
+ * 「ユーザーを選択」が押されたことを知らせる
+ *
+ * @remarks
+ * NB: この一覧は、選択画面を開く時点で閉じて破棄される。Vue は破棄した部品からの emit を捨てるため、
+ * ここで選択を待ってから `done` を出しても、結果は届かない。
+ */
 function chooseUser() {
-	props.close();
-	os.selectUser().then((user) => {
-		props.textarea?.focus();
-		complete("user", user);
-	});
+	emit("chooseUser");
 }
 
 onUpdated(() => {

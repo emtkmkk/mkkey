@@ -1,7 +1,17 @@
+/**
+ * @packageDocumentation
+ *
+ * 入力欄で「@」「#」「:」「$」を打ったときに候補の一覧を出し、選ばれたものを本文に入れる。
+ *
+ * @remarks
+ * 一覧の表示は `components/MkAutocomplete.vue` が行う。
+ *
+ * @internal
+ */
 import { nextTick, Ref, ref, defineAsyncComponent } from "vue";
 import getCaretCoordinates from "textarea-caret";
 import { toASCII } from "punycode/";
-import { popup } from "@/os";
+import { popup, selectUser } from "@/os";
 import { defaultStore } from "@/store";
 
 export class Autocomplete {
@@ -34,6 +44,7 @@ export class Autocomplete {
 		//#region BIND
 		this.onInput = this.onInput.bind(this);
 		this.complete = this.complete.bind(this);
+		this.chooseUser = this.chooseUser.bind(this);
 		this.close = this.close.bind(this);
 		//#endregion
 
@@ -182,6 +193,7 @@ export class Autocomplete {
 					done: (res) => {
 						this.complete(res);
 					},
+					chooseUser: this.chooseUser,
 				},
 			);
 
@@ -206,6 +218,23 @@ export class Autocomplete {
 		this.suggestion = null;
 
 		this.textarea.focus();
+	}
+
+	/**
+	 * ユーザーの選択画面を開き、選ばれたユーザーを本文に入れる
+	 *
+	 * @remarks
+	 * 選択画面へフォーカスが移る間にカーソルの位置が変わることがあるため、開く前の位置を覚えておく。
+	 */
+	private async chooseUser() {
+		this.close();
+		const caret = this.textarea.selectionStart;
+
+		// NOTE: 選ばずに閉じたときは結果が返らず、ここから先へは進まない
+		const user = await selectUser();
+
+		this.textarea.setSelectionRange(caret, caret);
+		this.complete({ type: "user", value: user });
 	}
 
 	/**

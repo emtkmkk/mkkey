@@ -13,7 +13,7 @@
  */
 import { getStatsDataSource } from "@/db/postgre.js";
 import { redisClient } from "@/db/redis.js";
-import { decodeReaction } from "@/misc/reaction-lib.js";
+import { decodeReaction, getFallbackReaction } from "@/misc/reaction-lib.js";
 import {
 	mergeInteractions,
 	type UserCount,
@@ -126,12 +126,13 @@ SELECT
  *
  * @remarks
  * - 後で bot の分を除けるように、相手が bot かどうかで分けて数える。
- * - 相手ごとの集計では、自分自身とダイレクト投稿へのものを除く。
+ * - 種類ごとの集計では、絵文字を選ばずに届いた like（`isLike`）を除く。
+ * - 相手ごとの集計では、自分自身とダイレクト投稿へのものを除く。like も関わりの 1 つなので数える。
  */
 const COUNT_REACTIONS_SQL = `
 SELECT
 	(SELECT json_agg(x) FROM (
-		SELECT reaction, "isBot", count(*) AS count FROM r GROUP BY 1, 2
+		SELECT reaction, "isBot", count(*) AS count FROM r WHERE NOT "isLike" GROUP BY 1, 2
 	) x) AS reactions,
 	(SELECT json_agg(x) FROM (
 		SELECT "userId" AS id, "isBot", count(*) AS count FROM r
@@ -142,7 +143,7 @@ SELECT
 /** 1 年間に送ったリアクションの集計。相手は投稿した人 */
 const SENT_REACTIONS_SQL = `
 WITH r AS MATERIALIZED (
-	SELECT n."userId", u."isBot", r.reaction, n.visibility
+	SELECT n."userId", u."isBot", r.reaction, n.visibility, false AS "isLike"
 	FROM note_reaction r
 		JOIN note n ON n.id = r."noteId"
 		JOIN "user" u ON u.id = n."userId"
@@ -155,10 +156,15 @@ WITH r AS MATERIALIZED (
  * @remarks
  * 自動でリアクションする bot がいると、大半がその分になる人がいる。誰が付けたかは
  * `note.reactions` の件数からは分からないので、`note_reaction` を 1 件ずつ数える。
+ *
+ * Mastodon などから届く、絵文字の無い like は、サーバーの既定のリアクション（`$4`）として保存される。
+ * 付けた人が選んだ絵文字ではないので `isLike` の印を付ける。このサーバーの人が付けた同じ絵文字は、
+ * 自分で選んだものなので印を付けない。
  */
 const RECEIVED_REACTIONS_SQL = `
 WITH r AS MATERIALIZED (
-	SELECT r."userId", u."isBot", r.reaction, n.visibility
+	SELECT r."userId", u."isBot", r.reaction, n.visibility,
+		u.host IS NOT NULL AND r.reaction = $4 AS "isLike"
 	FROM note n
 		JOIN note_reaction r ON r."noteId" = n.id
 		JOIN "user" u ON u.id = r."userId"
@@ -324,7 +330,10 @@ async function aggregate(
 		countServerNotes(year),
 	]);
 	// 自分のノートをもう一度読むので、上の集計でメモリに載ったあとに行う（同時だとディスクから二重に読む）
-	const [receivedReactions] = await ds.query(RECEIVED_REACTIONS_SQL, params);
+	const [receivedReactions] = await ds.query(RECEIVED_REACTIONS_SQL, [
+		...params,
+		await getFallbackReaction(),
+	]);
 
 	const days: { date: string; count: number }[] = own.days ?? [];
 	const monthly = new Array<number>(12).fill(0);

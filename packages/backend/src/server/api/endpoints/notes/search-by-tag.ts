@@ -19,6 +19,7 @@ import { fetchPackedNotesWithOverfetch } from "../../common/fetch-packed-notes-w
 import { makePaginationQuery } from "../../common/make-pagination-query.js";
 import { generateMutedUserQuery } from "../../common/generate-muted-user-query.js";
 import { generateVisibilityQuery } from "../../common/generate-visibility-query.js";
+import { generateSigninRequiredNoteQuery } from "../../common/signin-required.js";
 import { generateBlockedUserQuery } from "../../common/generate-block-query.js";
 
 export const meta = {
@@ -111,6 +112,7 @@ export default define(meta, paramDef, async (ps, me) => {
 	}
 
 	generateVisibilityQuery(query, me);
+	generateSigninRequiredNoteQuery(query, me);
 	if (me) generateMutedUserQuery(query, me);
 	if (me) generateBlockedUserQuery(query, me);
 

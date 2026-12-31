@@ -1,6 +1,7 @@
 import { In } from "typeorm";
 import { ClipNotes, Clips } from "@/models/index.js";
 import define from "../../define.js";
+import { filterSigninRequired } from "../../common/signin-required.js";
 import { getNote } from "../../common/getters.js";
 import { ApiError } from "../../error.js";
 
@@ -64,5 +65,5 @@ export default define(meta, paramDef, async (ps, me) => {
 		isPublic: true,
 	});
 
-	return await Promise.all(clips.map((x) => Clips.pack(x)));
+	return await Promise.all((await filterSigninRequired(clips, me)).map((x) => Clips.pack(x)));
 });

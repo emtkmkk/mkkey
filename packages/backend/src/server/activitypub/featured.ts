@@ -4,7 +4,7 @@ import { renderActivity } from "@/remote/activitypub/renderer/index.js";
 import renderOrderedCollection from "@/remote/activitypub/renderer/ordered-collection.js";
 import renderNote from "@/remote/activitypub/renderer/note.js";
 import { Users, Notes, UserNotePinings } from "@/models/index.js";
-import { checkFetch } from "@/remote/activitypub/check-fetch.js";
+import { checkFetch, getSignatureUser } from "@/remote/activitypub/check-fetch.js";
 import { fetchMeta } from "@/misc/fetch-meta.js";
 import { setResponseType } from "../activitypub.js";
 import type Router from "@koa/router";
@@ -28,10 +28,18 @@ export default async (ctx: Router.RouterContext) => {
 		return;
 	}
 
-	const pinings = await UserNotePinings.find({
-		where: { userId: user.id },
-		order: { id: "DESC" },
-	});
+	// 未ログインの人に一覧を見せない設定のユーザーは、署名のある（連合先のサーバーからの）取得にだけ中身を返す。
+	// 署名が無い取得はブラウザなどから誰でもできるため
+	const hidesContents =
+		user.requireSigninToViewContents &&
+		(await getSignatureUser(ctx.req)) == null;
+
+	const pinings = hidesContents
+		? []
+		: await UserNotePinings.find({
+				where: { userId: user.id },
+				order: { id: "DESC" },
+		  });
 
 	// NOTE: 以前は findOneByOrFail の Promise 配列に対して filter を掛けていたため、
 	// Promise には visibility が無く、条件が常に偽になって全件が落ちていた（型エラーの原因でもある）。
@@ -62,7 +70,12 @@ export default async (ctx: Router.RouterContext) => {
 	ctx.body = renderActivity(rendered);
 
 	const meta = await fetchMeta();
-	if (meta.secureMode || meta.privateMode) {
+	// 署名の有無で中身が変わるときは、共有のキャッシュに載せない
+	if (
+		meta.secureMode ||
+		meta.privateMode ||
+		user.requireSigninToViewContents
+	) {
 		ctx.set("Cache-Control", "private, max-age=0, must-revalidate");
 	} else {
 		ctx.set("Cache-Control", "public, max-age=180");

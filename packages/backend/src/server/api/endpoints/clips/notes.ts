@@ -3,6 +3,7 @@ import { ClipNotes, Clips, Notes } from "@/models/index.js";
 import { buildUserAndNoteMapsFromNotes } from "../../common/build-note-pack-hint.js";
 import { makePaginationQuery } from "../../common/make-pagination-query.js";
 import { generateVisibilityQuery } from "../../common/generate-visibility-query.js";
+import { generateSigninRequiredNoteQuery } from "../../common/signin-required.js";
 import { generateMutedUserQuery } from "../../common/generate-muted-user-query.js";
 import { ApiError } from "../../error.js";
 import { generateBlockedUserQuery } from "../../common/generate-block-query.js";
@@ -83,6 +84,8 @@ export default define(meta, paramDef, async (ps, user) => {
 		.leftJoinAndSelect("renoteUser.banner", "renoteUserBanner")
 		.andWhere("clipNote.clipId = :clipId", { clipId: clip.id });
 
+	// 本人が公開したクリップは URL で直接開くものなので、その中の本人の投稿は見せる
+	generateSigninRequiredNoteQuery(query, user, clip.userId);
 	if (user) {
 		generateVisibilityQuery(query, user);
 		generateMutedUserQuery(query, user);

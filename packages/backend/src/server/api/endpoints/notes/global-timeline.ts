@@ -25,6 +25,7 @@ import { generateMutedNoteQuery } from "../../common/generate-muted-note-query.j
 import { generateBlockedUserQuery } from "../../common/generate-block-query.js";
 import { generateMutedUserRenotesQueryForNotes } from "../../common/generated-muted-renote-query.js";
 import { createFollowingExistsCondition } from "../../common/following-exists-condition.js";
+import { generateSigninRequiredNoteQuery } from "../../common/signin-required.js";
 import { applyPublicTimelineWarnedUserFilter } from "../../common/generate-public-timeline-warned-user-filter.js";
 
 export const meta = {
@@ -128,6 +129,7 @@ export default define(meta, paramDef, async (ps, user) => {
 		generateMutedUserRenotesQueryForNotes(query, user);
 	} else {
 		query.andWhere("note.localOnly = false");
+		generateSigninRequiredNoteQuery(query, user);
 	}
 
 	await applyPublicTimelineWarnedUserFilter(query, user, {

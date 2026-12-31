@@ -19,6 +19,7 @@ import { ApiError } from "../../error.js";
 import { getUser } from "../../common/getters.js";
 import { makePaginationQuery } from "../../common/make-pagination-query.js";
 import { generateVisibilityQuery } from "../../common/generate-visibility-query.js";
+import { generateSigninRequiredNoteQuery, isContentsHiddenFromGuest } from "../../common/signin-required.js";
 import { generateMutedUserQuery } from "../../common/generate-muted-user-query.js";
 import { generateBlockedUserQuery } from "../../common/generate-block-query.js";
 
@@ -92,6 +93,11 @@ export default define(meta, paramDef, async (ps, me) => {
 		throw e;
 	});
 
+	// 未ログインの人に一覧を見せない設定のユーザーは、投稿を調べるまでもなく空で返す
+	if (isContentsHiddenFromGuest(user, me)) {
+		return [];
+	}
+
 	const SCORE_TARGET_DAYS = 31;
 	const THRESHOLD_SCORE_PERCENT =
 		ps.threshold && Number.isFinite(parseInt(ps.threshold, 10))
@@ -153,6 +159,7 @@ export default define(meta, paramDef, async (ps, me) => {
 		.leftJoinAndSelect("renoteUser.banner", "renoteUserBanner");
 
 	generateVisibilityQuery(query, me);
+	generateSigninRequiredNoteQuery(query, me);
 	if (me) {
 		generateMutedUserQuery(query, me, user);
 		generateBlockedUserQuery(query, me);

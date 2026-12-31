@@ -134,6 +134,21 @@
 			<template #caption>{{ i18n.ts.ffVisibilityDescription }}</template>
 		</FormSelect>
 
+		<FormSwitch data-setting-key="requireSigninToViewContents"
+			v-if="showRequireSignin"
+			v-model="requireSigninToViewContents"
+			class="_formBlock"
+			@update:modelValue="save()"
+		>
+			{{ i18n.ts.requireSigninToViewContents
+			}}<span v-if="showMkkeySettingTips" class="_beta">{{
+				i18n.ts.mkkey
+			}}</span>
+			<template #caption>{{
+				i18n.ts.requireSigninToViewContentsDescription
+			}}</template>
+		</FormSwitch>
+
 		<FormSwitch data-setting-key="noCrawle"
 			v-model="noCrawle"
 			class="_formBlock"
@@ -704,6 +719,7 @@
  * @remarks
  * 設定検索は各操作部品の `data-setting-key` を使って、該当項目へ移動し強調する。
  * 投稿ボタン（2〜5 番目）の種別のセミパブリック（`s-home`）は、使える権限があるときだけ選択肢に出す。
+ * 「未ログインの人にコンテンツを見せない」も同じ権限で出す。権限を外された後も OFF に戻せるよう、ON の間は出したままにする。
  * 権限を外された後も選択済みの値が表示できるよう、選ばれているときは出したままにする（投稿時はホーム扱い）。
  *
  * @see {@link defaultStore}
@@ -721,6 +737,7 @@ import { $i } from "@/account";
 import { definePageMetadata } from "@/scripts/page-metadata";
 import { instance } from "@/instance";
 import { canUseSemiPublic } from "@/scripts/semi-public";
+import { canRequireSigninToViewContents } from "@/scripts/signin-required";
 
 let isLocked = $ref($i.isLocked);
 let isSilentLocked = $ref($i.isSilentLocked);
@@ -731,6 +748,10 @@ let blockPostNotLocal = $ref($i.blockPostNotLocal);
 let blockPostNotLocalPublic = $ref($i.blockPostNotLocalPublic);
 let autoAcceptFollowed = $ref($i.autoAcceptFollowed);
 let noCrawle = $ref($i.noCrawle);
+let requireSigninToViewContents = $ref($i.requireSigninToViewContents === true);
+/** 設定を出すか。画面を開いた時点で決め、OFF にした直後に消えないようにする */
+const showRequireSignin =
+	canRequireSigninToViewContents() || requireSigninToViewContents;
 let isExplorable = $ref($i.isExplorable);
 let isRemoteBlockExplorable = $ref(!$i.isRemoteExplorable);
 let isPublicLikeList = $ref($i.isPublicLikeList);
@@ -810,6 +831,9 @@ function save() {
 		blockPostNotLocal: !!blockPostNotLocal,
 		blockPostNotLocalPublic: !!blockPostNotLocalPublic,
 		noCrawle: !!noCrawle,
+		...(showRequireSignin
+			? { requireSigninToViewContents: !!requireSigninToViewContents }
+			: {}),
 		isExplorable: !!isExplorable,
 		isRemoteExplorable: !isRemoteBlockExplorable,
 		publicReactions: !!publicReactions,

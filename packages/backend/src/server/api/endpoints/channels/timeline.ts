@@ -9,6 +9,7 @@ import { normalizeForSearch } from "@/misc/normalize-for-search.js";
 import { makePaginationQuery } from "../../common/make-pagination-query.js";
 import { activeUsersChart } from "@/services/chart/index.js";
 import { generateVisibilityQuery } from "../../common/generate-visibility-query.js";
+import { generateSigninRequiredNoteQuery } from "../../common/signin-required.js";
 import { generateMutedUserQuery } from "../../common/generate-muted-user-query.js";
 import { generateRepliesQuery } from "../../common/generate-replies-query.js";
 import { generateMutedNoteQuery } from "../../common/generate-muted-note-query.js";
@@ -101,6 +102,7 @@ export default define(meta, paramDef, async (ps, user) => {
                 generateRepliesQuery(query, user);
         }
 	generateVisibilityQuery(query, user);
+	generateSigninRequiredNoteQuery(query, user);
 	if (user) generateMutedUserQuery(query, user);
 	if (user) generateMutedNoteQuery(query, user);
 	if (user) generateBlockedUserQuery(query, user);

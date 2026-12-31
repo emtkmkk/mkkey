@@ -1,5 +1,6 @@
 import { Notes } from "@/models/index.js";
 import define from "../../define.js";
+import { generateSigninRequiredNoteQuery } from "../../common/signin-required.js";
 import { buildUserAndNoteMapsFromNotes } from "../../common/build-note-pack-hint.js";
 import { generateMutedUserQuery } from "../../common/generate-muted-user-query.js";
 import { generateBlockedUserQuery } from "../../common/generate-block-query.js";
@@ -73,6 +74,7 @@ export default define(meta, paramDef, async (ps, user) => {
 	}
 
 	if (!user) query.andWhere("note.localOnly = false");
+	generateSigninRequiredNoteQuery(query, user);
 	if (user) generateMutedUserQuery(query, user);
 	if (user) generateBlockedUserQuery(query, user);
 

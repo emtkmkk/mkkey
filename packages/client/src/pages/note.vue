@@ -162,6 +162,7 @@ import { definePageMetadata } from "@/scripts/page-metadata";
 import { i18n } from "@/i18n";
 import { $i } from "@/account";
 import { pleaseLogin } from "@/scripts/please-login";
+import { isContentsHiddenFromGuest } from "@/scripts/signin-required";
 import { defaultStore } from "@/store";
 
 const props = defineProps<{
@@ -175,7 +176,13 @@ let showPrev = $ref<"user" | "local" | "channel" | true | false>(false);
 let showNext = $ref<"user" | "local" | "channel" | true | false>(false);
 let error = $ref();
 
-const canLoadUserContext = $computed(() => !!note && (!!$i || !note.user.host));
+/** 前後の投稿を読み込めるか。未ログインでは、リモートの投稿と、一覧を見せない設定の人の投稿では読み込めない */
+const canLoadUserContext = $computed(
+	() =>
+		!!note &&
+		(!!$i || !note.user.host) &&
+		!isContentsHiddenFromGuest(note.user)
+);
 
 function openUserContext(direction: "prev" | "next"): void {
 	if (!canLoadUserContext) {

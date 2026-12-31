@@ -18,6 +18,7 @@ import { ApiError } from "../../error.js";
 import { getUser } from "../../common/getters.js";
 import { makePaginationQuery } from "../../common/make-pagination-query.js";
 import { generateVisibilityQuery } from "../../common/generate-visibility-query.js";
+import { generateSigninRequiredNoteQuery, isContentsHiddenFromGuest } from "../../common/signin-required.js";
 import { generateMutedUserQuery } from "../../common/generate-muted-user-query.js";
 import { generateBlockedUserQuery } from "../../common/generate-block-query.js";
 
@@ -104,6 +105,14 @@ export default define(meta, paramDef, async (ps, me) => {
 		throw new ApiError(meta.errors.noSuchUser);
 	}
 
+	// showVisitor は「未ログインの人からの見え方」なので、閲覧者なしとして扱う
+	const viewer = ps.showVisitor ? null : me;
+
+	// 未ログインの人に一覧を見せない設定のユーザーは、投稿を調べるまでもなく空で返す
+	if (isContentsHiddenFromGuest(user, viewer)) {
+		return [];
+	}
+
 	//#region クエリ構築
 	const query = makePaginationQuery(
 		Notes.createQueryBuilder("note"),
@@ -119,7 +128,8 @@ export default define(meta, paramDef, async (ps, me) => {
 		.leftJoinAndSelect("reply.user", "replyUser")
 		.leftJoinAndSelect("renote.user", "renoteUser");
 
-	generateVisibilityQuery(query, ps.showVisitor ? null : me);
+	generateVisibilityQuery(query, viewer);
+	generateSigninRequiredNoteQuery(query, viewer);
 	if (me) {
 		generateMutedUserQuery(query, me, user);
 		generateBlockedUserQuery(query, me);

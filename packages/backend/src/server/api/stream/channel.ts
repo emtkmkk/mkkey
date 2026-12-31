@@ -112,6 +112,28 @@ export default abstract class Channel {
 	}
 
 	/**
+	 * 未ログインの接続に、投稿者の設定（`requireSigninToViewContents`）で流さないノートか判定する。
+	 *
+	 * @remarks
+	 * REST の `generateSigninRequiredNoteQuery` と同じ条件（RT しただけの投稿も含む）をストリーム側で再現する。
+	 *
+	 * @param note - パック済みノート
+	 * @returns 流さないなら true
+	 */
+	protected isHiddenFromGuest(note: Packed<"Note">): boolean {
+		if (this.user != null) return false;
+		if (note.user.requireSigninToViewContents === true) return true;
+		const isPureRenote =
+			note.renote != null &&
+			note.text == null &&
+			!note.fileIds?.length &&
+			note.poll == null;
+		return (
+			isPureRenote && note.renote?.user.requireSigninToViewContents === true
+		);
+	}
+
+	/**
 	 * notesStream の生ノートを受け取り、パックしてから callback に渡すハンドラを作る。
 	 *
 	 * @remarks
@@ -147,6 +169,8 @@ export default abstract class Channel {
 
 				// スキップ: ユーザーに非表示のノート
 				if (packed.invisible) return;
+				// スキップ: 未ログインの人に一覧を見せない設定のユーザーのノート
+				if (this.isHiddenFromGuest(packed)) return;
 
 				callback(packed);
 			} catch (err) {

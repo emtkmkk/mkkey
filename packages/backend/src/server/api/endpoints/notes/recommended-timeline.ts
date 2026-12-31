@@ -21,6 +21,7 @@ import { fetchPackedNotesWithOverfetch } from "../../common/fetch-packed-notes-w
 import { generateMutedUserQuery } from "../../common/generate-muted-user-query.js";
 import { makePaginationQuery } from "../../common/make-pagination-query.js";
 import { generateVisibilityQuery } from "../../common/generate-visibility-query.js";
+import { generateSigninRequiredNoteQuery } from "../../common/signin-required.js";
 import { generateRepliesQuery } from "../../common/generate-replies-query.js";
 import { generateMutedNoteQuery } from "../../common/generate-muted-note-query.js";
 import { generateChannelQuery } from "../../common/generate-channel-query.js";
@@ -128,6 +129,7 @@ export default define(meta, paramDef, async (ps, user) => {
                 generateRepliesQuery(query, user);
         }
 	generateVisibilityQuery(query, user);
+	generateSigninRequiredNoteQuery(query, user);
 
 	if (user) generateMutedUserQuery(query, user);
 	if (user) generateMutedNoteQuery(query, user);

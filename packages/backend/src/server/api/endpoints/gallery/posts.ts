@@ -2,6 +2,7 @@ import { DAY } from "@/const.js";
 import { GalleryPosts } from "@/models/index.js";
 import { makePaginationQuery } from "../../common/make-pagination-query.js";
 import define from "../../define.js";
+import { generateSigninRequiredQuery } from "../../common/signin-required.js";
 
 export const meta = {
 	tags: ["gallery"],
@@ -45,7 +46,9 @@ export default define(meta, paramDef, async (ps, me) => {
                         { activeThreshold },
                 );
 
-        const posts = await query.take(ps.limit).getMany();
+        generateSigninRequiredQuery(query, me, "post");
+
+	const posts = await query.take(ps.limit).getMany();
 
 	return await GalleryPosts.packMany(posts, me);
 });

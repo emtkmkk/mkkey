@@ -11,6 +11,8 @@ import { DriveFile } from "./drive-file.js";
 
 @Entity()
 @Index(['usernameLower', 'host'], { unique: true })
+// 設定を ON にしている人だけを載せる部分インデックス（requireSigninToViewContents を参照）
+@Index('IDX_user_requireSigninToViewContents', ['id'], { where: '"requireSigninToViewContents" = true' })
 export class User {
 	@PrimaryColumn(id())
 	public id: string;
@@ -263,6 +265,22 @@ export class User {
 		default: true,
 	})
 	public isRemoteExplorable: boolean;
+
+	/**
+	 * 未ログインの人に、コンテンツ（投稿・ページ・ギャラリーなど）の一覧を見せないか
+	 *
+	 * @remarks
+	 * - プロフィールは見えるまま。URL で 1 件だけ直接開く分も見えるまま。
+	 *   判定は `server/api/common/signin-required.ts` にまとめている。
+	 * - 現在 ON にできるのは管理人・モデレーターのみ（`misc/semi-public.ts` の `canRequireSigninToViewContents`）。
+	 * - インデックスはクラスに付けた部分インデックス（ON の人だけを載せる）。
+	 *
+	 * @internal
+	 */
+	@Column('boolean', {
+		default: false,
+	})
+	public requireSigninToViewContents: boolean;
 
 	// アカウントが削除されたかどうかのフラグだが、完全に削除される際は物理削除なので実質削除されるまでの「削除が進行しているかどうか」のフラグ
 	@Column('boolean', {

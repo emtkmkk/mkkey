@@ -787,6 +787,7 @@ export type Endpoints = {
 			}[];
 			isLocked?: boolean;
 			isExplorable?: boolean;
+			requireSigninToViewContents?: boolean;
 			hideOnlineStatus?: boolean;
 			carefulBot?: boolean;
 			autoAcceptFollowed?: boolean;

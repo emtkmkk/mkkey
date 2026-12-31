@@ -15,6 +15,7 @@
 						v-if="tab === 'home'"
 						:user="user"
 					/>
+					<XSigninRequired v-else-if="contentsHidden" />
 					<XImages v-else-if="tab === 'images'" :user="user" />
 					<XReactions v-else-if="tab === 'reactions'" :user="user" />
 					<XClips v-else-if="tab === 'clips'" :user="user" />
@@ -61,8 +62,12 @@ import { definePageMetadata } from "@/scripts/page-metadata";
 import { i18n } from "@/i18n";
 import { $i } from "@/account";
 import { search } from "@/scripts/search";
+import { isContentsHiddenFromGuest } from "@/scripts/signin-required";
 
 const XHome = defineAsyncComponent(() => import("./home.vue"));
+const XSigninRequired = defineAsyncComponent(
+	() => import("./signin-required.vue")
+);
 const XImages = defineAsyncComponent(() => import("./images.vue"));
 const XReactions = defineAsyncComponent(() => import("./reactions.vue"));
 const XClips = defineAsyncComponent(() => import("./clips.vue"));
@@ -92,6 +97,11 @@ let error = $ref(null);
  * 再試行しても結果は変わらないので、「問題が発生しました」と再試行ボタンではなく、その旨だけを出す。
  */
 let notFound = $computed(() => error?.code === "NO_SUCH_USER");
+
+/** 未ログインの人に一覧を見せない設定のため、プロフィール以外を出せないか */
+const contentsHidden = $computed(
+	() => user != null && isContentsHiddenFromGuest(user)
+);
 
 function userSearch() {
 	search(undefined, user?.id);
@@ -133,7 +143,7 @@ const headerTabs = $computed(() =>
 					title: i18n.ts.overview,
 					icon: "ph-user ph-bold ph-lg",
 				},
-				...(user.notesCount > 0
+				...(user.notesCount > 0 && !contentsHidden
 					? [
 							{
 								key: "images",
@@ -142,7 +152,8 @@ const headerTabs = $computed(() =>
 							},
 					  ]
 					: []),
-				...(($i && $i.id === user.id) || user.publicReactions
+				...(($i && $i.id === user.id) ||
+				(user.publicReactions && !contentsHidden)
 					? [
 							{
 								key: "reactions",

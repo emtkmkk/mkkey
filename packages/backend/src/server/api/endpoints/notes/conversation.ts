@@ -1,6 +1,7 @@
 import type { Note } from "@/models/entities/note.js";
 import { Notes } from "@/models/index.js";
 import define from "../../define.js";
+import { filterSigninRequired } from "../../common/signin-required.js";
 import { buildUserAndNoteMapsFromNotes } from "../../common/build-note-pack-hint.js";
 import { ApiError } from "../../error.js";
 import { getNote } from "../../common/getters.js";
@@ -92,8 +93,9 @@ export default define(meta, paramDef, async (ps, user) => {
 		await get(note.replyId);
 	}
 
-	const { userMap, noteMap } = buildUserAndNoteMapsFromNotes(conversation);
-	return await Notes.packMany(conversation, user, {
+	const visibleNotes = await filterSigninRequired(conversation, user);
+	const { userMap, noteMap } = buildUserAndNoteMapsFromNotes(visibleNotes);
+	return await Notes.packMany(visibleNotes, user, {
 		_hint_: { userMap, noteMap },
 	});
 });

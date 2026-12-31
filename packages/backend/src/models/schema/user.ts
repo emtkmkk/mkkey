@@ -108,6 +108,13 @@ export const packedUserLiteSchema = {
 			optional: true,
 			description: "削除済み（論理削除）か。簡易版では true のときだけ送る。",
 		},
+		requireSigninToViewContents: {
+			type: "boolean",
+			nullable: false,
+			optional: true,
+			description:
+				"未ログインの人にコンテンツの一覧を見せない設定か。簡易版では true のときだけ送る。",
+		},
 		/**
 		 * CHANGED（2026-12-05）: 以前は `[{ name, url }]` の配列だった。Misskey 用の外部アプリと形をそろえるため Map 形式に変更。
 		 */

@@ -43,6 +43,7 @@ import { isIncludeNgWord } from "@/misc/is-include-ng-word.js";
 import { resolveUser } from "@/remote/resolve-user.js";
 import { extractMentions } from "@/misc/extract-mentions.js";
 import { isIgnoredMention } from "@/misc/is-ignored-mention.js";
+import { canRequireSigninToViewContents } from "@/misc/semi-public.js";
 
 export const meta = {
 	tags: ["account"],
@@ -115,6 +116,13 @@ export const meta = {
 			code: "NO_FIXED_NAME",
 			id: "9a897e6e-6df9-c98b-9531-c6739f133acd",
 		},
+
+		requireSigninNotAllowed: {
+			message: "未ログインの人にコンテンツを見せない設定を使う権限がありません。",
+			code: "REQUIRE_SIGNIN_NOT_ALLOWED",
+			id: "c1f7b0d4-6a2e-4c95-8f3b-2e9d7a5c4b16",
+			httpStatusCode: 403,
+		},
 	},
 
 	res: {
@@ -162,6 +170,8 @@ export const paramDef = {
 		isLocked: { type: "boolean" },
 		isExplorable: { type: "boolean" },
 		isRemoteExplorable: { type: "boolean" },
+		/** 未ログインの人にコンテンツの一覧を見せない。ON にできるのは権限のある人だけ（OFF は誰でもできる） */
+		requireSigninToViewContents: { type: "boolean" },
 		hideOnlineStatus: { type: "boolean" },
 		publicReactions: { type: "boolean" },
 		carefulBot: { type: "boolean" },
@@ -354,6 +364,17 @@ export default define(meta, paramDef, async (ps, _user, token) => {
 		updates.isExplorable = ps.isExplorable;
 	if (typeof ps.isRemoteExplorable === "boolean")
 		updates.isRemoteExplorable = ps.isRemoteExplorable;
+	if (typeof ps.requireSigninToViewContents === "boolean") {
+		// 新しく ON にするときだけ権限を見る。後から権限を外された人が、ほかの設定を保存できなくならないようにするため
+		if (
+			ps.requireSigninToViewContents &&
+			!user.requireSigninToViewContents &&
+			!canRequireSigninToViewContents(user)
+		) {
+			throw new ApiError(meta.errors.requireSigninNotAllowed);
+		}
+		updates.requireSigninToViewContents = ps.requireSigninToViewContents;
+	}
 	if (typeof ps.hideOnlineStatus === "boolean")
 		updates.hideOnlineStatus = ps.hideOnlineStatus;
 	if (typeof ps.publicReactions === "boolean")

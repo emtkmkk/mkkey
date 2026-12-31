@@ -57,6 +57,9 @@ export default class extends Channel {
 				if (note.renote && !note.text && isUserRelated(note, this.renoteMuting))
 					return;
 
+				// 未ログインの人に一覧を見せない設定のユーザーのノートは流さない
+				if (this.isHiddenFromGuest(note)) return;
+
 				this.connection.cacheNote(note);
 
 				this.send("note", note);

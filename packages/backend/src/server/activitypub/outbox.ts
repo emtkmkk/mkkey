@@ -21,7 +21,7 @@ import { countIf } from "@/prelude/array.js";
 import * as url from "@/prelude/url.js";
 import { Users, Notes } from "@/models/index.js";
 import type { Note } from "@/models/entities/note.js";
-import { checkFetch } from "@/remote/activitypub/check-fetch.js";
+import { checkFetch, getSignatureUser } from "@/remote/activitypub/check-fetch.js";
 import { fetchMeta } from "@/misc/fetch-meta.js";
 import { makePaginationQuery } from "../api/common/make-pagination-query.js";
 import { setResponseType } from "../activitypub.js";
@@ -65,6 +65,12 @@ export default async (ctx: Router.RouterContext) => {
 		return;
 	}
 
+	// 未ログインの人に一覧を見せない設定のユーザーは、署名のある（連合先のサーバーからの）取得にだけ中身を返す。
+	// 署名が無い取得はブラウザなどから誰でもできるため
+	const hidesContents =
+		user.requireSigninToViewContents &&
+		(await getSignatureUser(ctx.req)) == null;
+
 	const limit = 20;
 	const partOf = `${config.url}/users/${userId}/outbox`;
 
@@ -84,7 +90,7 @@ export default async (ctx: Router.RouterContext) => {
 			)
 			.andWhere("note.localOnly = FALSE");
 
-		const notes = await query.take(limit).getMany();
+		const notes = hidesContents ? [] : await query.take(limit).getMany();
 
 		if (sinceId) notes.reverse();
 
@@ -129,7 +135,12 @@ export default async (ctx: Router.RouterContext) => {
 		setResponseType(ctx);
 	}
 	const meta = await fetchMeta();
-	if (meta.secureMode || meta.privateMode) {
+	// 署名の有無で中身が変わるときは、共有のキャッシュに載せない
+	if (
+		meta.secureMode ||
+		meta.privateMode ||
+		user.requireSigninToViewContents
+	) {
 		ctx.set("Cache-Control", "private, max-age=0, must-revalidate");
 	} else {
 		ctx.set("Cache-Control", "public, max-age=180");

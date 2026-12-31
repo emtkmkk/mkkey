@@ -64,6 +64,23 @@ export function canUseSemiPublic(
 }
 
 /**
+ * ユーザーが「未ログインの人にコンテンツの一覧を見せない」設定を ON にできるか
+ *
+ * @remarks
+ * セミパブリックと同じ条件で開放する決まりなので、{@link canUseSemiPublic} に従う。
+ *
+ * @param user - 設定するユーザー
+ * @returns ON にできるなら true
+ * @see {@link User.requireSigninToViewContents}
+ * @internal
+ */
+export function canRequireSigninToViewContents(
+	user: Pick<User, "isAdmin" | "isModerator">,
+): boolean {
+	return canUseSemiPublic(user);
+}
+
+/**
  * ローカルノートを連合に出すときの公開範囲を求める
  *
  * @remarks

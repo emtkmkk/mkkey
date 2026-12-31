@@ -8,6 +8,7 @@
 import { DAY } from "@/const.js";
 import { GalleryPosts } from "@/models/index.js";
 import define from "../../define.js";
+import { generateSigninRequiredQuery } from "../../common/signin-required.js";
 
 export const meta = {
 	tags: ["gallery"],
@@ -46,6 +47,8 @@ export default define(meta, paramDef, async (ps, me) => {
                         { activeThreshold },
                 )
                 .orderBy("post.likedCount", "DESC");
+
+	generateSigninRequiredQuery(query, me, "post");
 
 	const posts = await query.take(10).getMany();
 

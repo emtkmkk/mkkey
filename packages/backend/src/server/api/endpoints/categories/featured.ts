@@ -1,5 +1,6 @@
 import { EmojiCustomCategories } from "@/models/index.js";
 import define from "../../define.js";
+import { generateSigninRequiredQuery } from "../../common/signin-required.js";
 import { makePaginationQuery } from "../../common/make-pagination-query.js";
 
 export const meta = {
@@ -37,6 +38,8 @@ export default define(meta, paramDef, async (ps, me) => {
 		ps.sinceId,
 		ps.untilId,
 	);
+
+	generateSigninRequiredQuery(query, me, "category");
 
 	const categories = await query.take(ps.limit || 10).getMany();
 

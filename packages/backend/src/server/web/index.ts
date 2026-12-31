@@ -374,6 +374,9 @@ const getFeed = async (acct: string) => {
 		isSuspended: false,
 	});
 
+	// フィードは誰でも読めるので、未ログインの人に一覧を見せない設定のユーザーでは出さない
+	if (user?.requireSigninToViewContents) return;
+
 	return user && (await packFeed(user));
 };
 

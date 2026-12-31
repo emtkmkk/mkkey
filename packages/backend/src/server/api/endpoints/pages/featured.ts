@@ -8,6 +8,7 @@
 import { DAY } from "@/const.js";
 import { Pages } from "@/models/index.js";
 import define from "../../define.js";
+import { generateSigninRequiredQuery } from "../../common/signin-required.js";
 
 export const meta = {
 	tags: ["pages"],
@@ -52,7 +53,9 @@ export default define(meta, paramDef, async (ps, me) => {
 				.andWhere("(COALESCE(page.likedCount, 0) * 10 + COALESCE(page.userpv, 0)) > 0")
 				.orderBy("score", "DESC");
 
-        const pages = await query.take(ps.limit || 10).getMany();
+        generateSigninRequiredQuery(query, me, "page");
+
+	const pages = await query.take(ps.limit || 10).getMany();
 
         return await Pages.packMany(pages, me);
 });

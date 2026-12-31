@@ -1,5 +1,6 @@
 import { Pages } from "@/models/index.js";
 import define from "../../define.js";
+import { generateSigninRequiredQuery } from "../../common/signin-required.js";
 import { makePaginationQuery } from "../../common/make-pagination-query.js";
 
 export const meta = {
@@ -41,6 +42,8 @@ export default define(meta, paramDef, async (ps, user) => {
 		.andWhere("page.userId = :userId", { userId: ps.userId })
 		.andWhere("page.visibility = 'public'")
 		.andWhere("page.isPublic = true");
+
+	generateSigninRequiredQuery(query, user, "page");
 
 	const pages = await query.take(ps.limit).getMany();
 

@@ -1136,6 +1136,9 @@ FROM "user" u WHERE u."id" = $1`,
 
 		const isDeleted = user.isDeleted;
 
+		// 未ログインの人には、ピン留めやクリップなどの有無も含めてコンテンツを見せない
+		const hidesContents = meId == null && user.requireSigninToViewContents;
+
                 const memo =
                         meId == null
                                 ? null
@@ -1168,6 +1171,8 @@ FROM "user" u WHERE u."id" = $1`,
 			// 削除済み（論理削除）か。画面がリンク・フォローボタン・プレビューを出し分けるのに使う。
 			// 以前は自分自身の情報にしか無く、ほかの人は名前が「🗑」になることでしか分からなかった
 			isDeleted: isDeleted || falsy,
+			// 未ログインの画面で、コンテンツの一覧や前後の投稿のボタンを出さないために使う
+			requireSigninToViewContents: user.requireSigninToViewContents || falsy,
 			notesCount: user.notesCount,
 			instance: user.host
 				? userInstanceCache
@@ -1270,8 +1275,9 @@ FROM "user" u WHERE u."id" = $1`,
                                                 verifiedLinks: isDeleted ? [] : profile!.verifiedLinks,
                                                 followersCount: followersCount ?? "N/A",
 						followingCount: followingCount ?? "N/A",
-						hasClips:
-							"hasClips" in (hints ?? {})
+						hasClips: hidesContents
+							? false
+							: "hasClips" in (hints ?? {})
 								? hints!.hasClips!
 								: !user.host
 									? Clips.count({
@@ -1279,8 +1285,9 @@ FROM "user" u WHERE u."id" = $1`,
 											take: 1,
 									  }).then((count) => count > 0)
 									: false,
-						hasPages:
-							"hasPages" in (hints ?? {})
+						hasPages: hidesContents
+							? false
+							: "hasPages" in (hints ?? {})
 								? hints!.hasPages!
 								: !user.host
 									? profile!.pinnedPageId
@@ -1290,8 +1297,9 @@ FROM "user" u WHERE u."id" = $1`,
 												take: 1,
 										  }).then((count) => count > 0)
 									: false,
-						hasGallerys:
-							"hasGallerys" in (hints ?? {})
+						hasGallerys: hidesContents
+							? false
+							: "hasGallerys" in (hints ?? {})
 								? hints!.hasGallerys!
 								: !user.host
 									? GalleryPosts.count({
@@ -1299,8 +1307,9 @@ FROM "user" u WHERE u."id" = $1`,
 											take: 1,
 									  }).then((count) => count > 0)
 									: false,
-						hasCategories:
-							"hasCategories" in (hints ?? {})
+						hasCategories: hidesContents
+							? false
+							: "hasCategories" in (hints ?? {})
 								? hints!.hasCategories!
 								: !user.host
 									? EmojiCustomCategories.count({
@@ -1308,9 +1317,10 @@ FROM "user" u WHERE u."id" = $1`,
 											take: 1,
 										}).then((count) => count > 0)
 									: false,
-						pinnedNoteIds: pins.map((pin) => pin.noteId),
-						pinnedNotes:
-							"pinnedNotesPacked" in (hints ?? {})
+						pinnedNoteIds: hidesContents ? [] : pins.map((pin) => pin.noteId),
+						pinnedNotes: hidesContents
+							? []
+							: "pinnedNotesPacked" in (hints ?? {})
 								? hints!.pinnedNotesPacked ?? []
 								: Notes.packMany(
 										pins.map((pin) => pin.note!),
@@ -1319,9 +1329,10 @@ FROM "user" u WHERE u."id" = $1`,
 											detail: true,
 										},
 									),
-						pinnedPageId: profile!.pinnedPageId,
-						pinnedPage:
-							"pinnedPagePacked" in (hints ?? {})
+						pinnedPageId: hidesContents ? null : profile!.pinnedPageId,
+						pinnedPage: hidesContents
+							? null
+							: "pinnedPagePacked" in (hints ?? {})
 								? (hints!.pinnedPagePacked ?? null)
 								: profile!.pinnedPageId
 									? Pages.pack(profile!.pinnedPageId, me)

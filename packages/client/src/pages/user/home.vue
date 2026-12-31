@@ -438,7 +438,7 @@
 				<div class="contents">
 					<template v-if="narrow">
 						<XPhotos
-							v-if="!defaultStore.state.enableDataSaverMode"
+							v-if="!defaultStore.state.enableDataSaverMode && !contentsHidden"
 							:key="user.id"
 							:user="user"
 						/>
@@ -539,12 +539,13 @@
 					>
 				</div>
 				<div>
-					<XUserTimeline :user="user" />
+					<XSigninRequired v-if="contentsHidden" />
+					<XUserTimeline v-else :user="user" />
 				</div>
 			</div>
 			<div v-if="!narrow" class="sub">
 				<XPhotos
-					v-if="!defaultStore.state.enableDataSaverMode"
+					v-if="!defaultStore.state.enableDataSaverMode && !contentsHidden"
 					:key="user.id"
 					:user="user"
 				/>
@@ -589,6 +590,8 @@ import { defineAsyncComponent, onMounted, onUnmounted, ref } from "vue";
 import calcAge from "s-age";
 import cityTimezones from "city-timezones";
 import XUserTimeline from "./index.timeline.vue";
+import XSigninRequired from "./signin-required.vue";
+import { isContentsHiddenFromGuest } from "@/scripts/signin-required";
 import type * as misskey from "calckey-js";
 import XNote from "@/components/MkNote.vue";
 import MkButton from "@/components/MkButton.vue";
@@ -624,6 +627,9 @@ const props = withDefaults(
 const router = useRouter();
 
 const stats = ref<any>({});
+
+/** 未ログインの人に一覧を見せない設定のため、画像と投稿の一覧を出せないか */
+const contentsHidden = $computed(() => isContentsHiddenFromGuest(props.user));
 
 const isShortPin = $computed(() => shortPinUsers?.[props.user.id] ?? ($i != null && ($i.id === props.user.id || props.user.isFollowing)))
 const shortPinUsers = $computed(defaultStore.makeGetterSetter("shortPinUsers"));

@@ -58,6 +58,8 @@ export type UserLite = {
 	isUsagePaused: boolean;
 	/** 削除済み（論理削除）か。true のときだけ送られる */
 	isDeleted?: boolean;
+	/** 未ログインの人にコンテンツの一覧を見せない設定か。簡易版では true のときだけ送られる */
+	requireSigninToViewContents?: boolean;
 };
 
 /**

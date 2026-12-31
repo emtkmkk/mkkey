@@ -1,4 +1,5 @@
 import define from "../../../define.js";
+import { generateSigninRequiredQuery } from "../../../common/signin-required.js";
 import { GalleryPosts } from "@/models/index.js";
 import { makePaginationQuery } from "../../../common/make-pagination-query.js";
 
@@ -38,6 +39,8 @@ export default define(meta, paramDef, async (ps, user) => {
 		ps.sinceId,
 		ps.untilId,
 	).andWhere("post.userId = :userId", { userId: ps.userId });
+
+	generateSigninRequiredQuery(query, user, "post");
 
 	const posts = await query.take(ps.limit).getMany();
 

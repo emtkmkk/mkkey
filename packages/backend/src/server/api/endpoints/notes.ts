@@ -12,6 +12,7 @@
  */
 import { Notes } from "@/models/index.js";
 import define from "../define.js";
+import { generateSigninRequiredNoteQuery } from "../common/signin-required.js";
 import { makePaginationQuery } from "../common/make-pagination-query.js";
 
 export const meta = {
@@ -46,7 +47,7 @@ export const paramDef = {
 	required: [],
 } as const;
 
-export default define(meta, paramDef, async (ps) => {
+export default define(meta, paramDef, async (ps, me) => {
 	const query = makePaginationQuery(
 		Notes.createQueryBuilder("note"),
 		ps.sinceId,
@@ -65,6 +66,8 @@ export default define(meta, paramDef, async (ps) => {
 		.leftJoinAndSelect("renote.user", "renoteUser")
 		.leftJoinAndSelect("renoteUser.avatar", "renoteUserAvatar")
 		.leftJoinAndSelect("renoteUser.banner", "renoteUserBanner");
+
+	generateSigninRequiredNoteQuery(query, me);
 
 	if (ps.local) {
 		query.andWhere("note.userHost IS NULL");

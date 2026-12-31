@@ -444,7 +444,7 @@
 						/>
 						<XActivity
 							v-if="
-								!$store.state.hiddenActivityChart &&
+								!contentsHidden && !$store.state.hiddenActivityChart &&
 								((!user.host &&
 									Date.now() -
 										new Date(user.createdAt).valueOf() >
@@ -551,7 +551,7 @@
 				/>
 				<XActivity
 					v-if="
-						!$store.state.hiddenActivityChart && stats?.elapsedDays
+						!contentsHidden && !$store.state.hiddenActivityChart && stats?.elapsedDays
 					"
 					:key="user.id"
 					:user="user"
@@ -628,7 +628,7 @@ const router = useRouter();
 
 const stats = ref<any>({});
 
-/** 未ログインの人に一覧を見せない設定のため、画像と投稿の一覧を出せないか */
+/** 未ログインの人に一覧を見せない設定のため、画像・投稿の一覧とアクティビティを出さないか（アクティビティは画面だけで隠し、API は止めていない） */
 const contentsHidden = $computed(() => isContentsHiddenFromGuest(props.user));
 
 const isShortPin = $computed(() => shortPinUsers?.[props.user.id] ?? ($i != null && ($i.id === props.user.id || props.user.isFollowing)))
